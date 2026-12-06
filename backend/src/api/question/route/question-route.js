@@ -1,6 +1,22 @@
-// import express from 'express';
-// const questionRouter = express.Router();
 
-// questionRouter.post('/questions');
+import express from 'express';
 
-// export default questionRouter;
+import { authenticateUser } from '../../../middleware/authentication.js';
+
+import {
+  generateQuestionDraftCoachController, } from '../controller/question.controller.js';
+
+import {
+  generateQuestionDraftCoachValidation,
+} from '../validation/question-validator.js';
+
+const questionRouter = express.Router();
+
+questionRouter.post(
+  '/draft-coach',
+  authenticateUser,
+  generateQuestionDraftCoachValidation,
+  generateQuestionDraftCoachController,
+);
+
+export default questionRouter;
