@@ -1,6 +1,16 @@
-// import express from 'express';
-// const questionRouter = express.Router();
+import express from 'express';
+import { authenticateUser } from "../../../middleware/authentication.js";
+import {
+  createQuestionController,
+} from "../controller/question-controller.js";
+import {
+  createQuestionValidation,
+} from "../validation/question-validator.js";
 
-// questionRouter.post('/questions');
+const questionRouter = express.Router();
+questionRouter.use(authenticateUser);
 
-// export default questionRouter;
+// POST /api/questions   Create Question
+questionRouter.post('/questions', createQuestionValidation, createQuestionController);
+
+export default questionRouter;
