@@ -22,7 +22,7 @@ export default function ProtectedRoute({ children }) {
 
   // Redirect to /auth if not authenticated, preserving the original URL
   if (!isAuthenticated) {
-    return <Navigate to='/auth' state={{ from: location }} replace />;
+    return <Navigate to='/auth' state={{ from: location }} replace />; 
   }
 
   // Render children if authenticated
