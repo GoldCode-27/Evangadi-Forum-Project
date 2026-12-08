@@ -11,7 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 import Auth from './pages/Auth/Auth';
 // import Dashboard from './pages/Dashboard/Dashboard';
 import Landing from './pages/Landing/Landing';
-
+import QuestionDetail from './pages/QuestionDetail/QuestionDetail.jsx';
 function App() {
   return (
     <BrowserRouter>
@@ -22,7 +22,7 @@ function App() {
           <Route path='/auth' element={<Auth />} />
 
           {/* Protected routes with Layout */}
-          {/* <Route element={<Layout />}>
+          { <Route element={<Layout />}>
             <Route
               path='/dashboard'
               element={
@@ -48,10 +48,10 @@ function App() {
               }
             />
             <Route
-              path='/question/:id'
+              path='/questions/:questionHash'
               element={
                 <ProtectedRoute>
-                  <h1>Question Detail Page</h1>
+                  <h1>Question  Detail Page</h1>
                 </ProtectedRoute>
               }
             />
