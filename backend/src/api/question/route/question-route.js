@@ -11,6 +11,6 @@ const questionRouter = express.Router();
 questionRouter.use(authenticateUser);
 
 // POST /api/questions   Create Question
-questionRouter.post('/questions', createQuestionValidation, createQuestionController);
+questionRouter.post('/', createQuestionValidation, createQuestionController);
 
 export default questionRouter;
