@@ -1,0 +1,34 @@
+
+.layout {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #f4f8f9;
+}
+
+.mainContainer {
+  display: flex;
+  min-height: calc(100vh - 70px);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+  background-color: #f4f8f9;
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mainContainer {
+    flex-direction: column;
+  }
+
+  .content {
+    padding: 15px;
+  }
+}
