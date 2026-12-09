@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 
-import { questionService } from "../../services/question.service.js";
+import { apiClient } from "../../services/core/api.client";
 import styles from "./QuestionDetail.module.css";
 
-// Backend field names 
+// Backend field names may differ, so read them defensively
 const getAuthorName = (item) => {
   const a = item?.author ?? item?.user ?? {};
   const full = [a.firstName, a.lastName].filter(Boolean).join(" ");
@@ -21,7 +21,7 @@ const getInitials = (name) =>
     .map((part) => part[0].toUpperCase())
     .join("") || "?";
 
-
+// 2026-05-01T... -> "5/1/2026"
 const formatDate = (value) => {
   if (!value) return "";
   const d = new Date(value);
@@ -45,7 +45,9 @@ export default function QuestionDetail() {
       setIsLoading(true);
       setLoadFailed(false);
       try {
-        const data = await questionService.getSingleQuestion(questionHash);
+        const response = await apiClient.get(`/api/questions/${questionHash}`);
+        const data = response.data;
+        console.log(data)
         const q = data?.question ?? data;
         setQuestion(q);
         setAnswers(data?.answers ?? q?.answers ?? []);
@@ -66,10 +68,10 @@ export default function QuestionDetail() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // clipboard not available: do nothing
+
     }
   };
-}
+
   // 5. Render one of three things: loading, error, or the page
   if (isLoading) {
     return <p className={styles.loading}>Loading question details...</p>;
@@ -85,3 +87,40 @@ export default function QuestionDetail() {
       </div>
     );
   }
+
+  const authorName = getAuthorName(question);
+  const answerCount = answers.length;
+
+  return (
+    <div className={styles.page}>
+      <Link to="/dashboard" className={styles.back}>
+        ← Back to feed
+      </Link>
+
+      <article className={styles.card}>
+        <div className={styles.author}>
+          <span className={styles.avatar}>{getInitials(authorName)}</span>
+          <div>
+            <p className={styles.authorName}>{authorName}</p>
+            <p className={styles.date}>Posted {formatDate(question.createdAt)}</p>
+          </div>
+        </div>
+
+        <h1 className={styles.title}>{question.title}</h1>
+
+        <div className={styles.markdown}>
+          <ReactMarkdown>{question.content ?? ""}</ReactMarkdown>
+        </div>
+
+        <div className={styles.cardFooter}>
+          <button type="button" className={styles.chip} onClick={handleShare}>
+            {copied ? "Link copied" : "Share"}
+          </button>
+          <button type="button" className={styles.chip}>
+            {answerCount} {answerCount === 1 ? "Answer" : "Answers"}
+          </button>
+        </div>
+      </article>
+    </div>
+  );
+}
