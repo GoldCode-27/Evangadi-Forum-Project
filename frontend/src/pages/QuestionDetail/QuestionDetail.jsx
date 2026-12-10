@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 
-import { apiClient } from "../../services/core/api.client";
+import { questionService } from "../../services/question.service.js";
 import styles from "./QuestionDetail.module.css";
 
 // Backend field names may differ, so read them defensively
@@ -38,16 +38,14 @@ export default function QuestionDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState(false);
-
+ const answersRef = useRef(null);
   // 3. Fetch when the page opens (and again if the hash changes)
   useEffect(() => {
     const load = async () => {
       setIsLoading(true);
       setLoadFailed(false);
       try {
-        const response = await apiClient.get(`/api/questions/${questionHash}`);
-        const data = response.data;
-        console.log(data)
+        const data = await questionService.getSingleQuestion(questionHash);
         const q = data?.question ?? data;
         setQuestion(q);
         setAnswers(data?.answers ?? q?.answers ?? []);
@@ -68,7 +66,7 @@ export default function QuestionDetail() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-
+      // clipboard not available: do nothing
     }
   };
 
@@ -124,3 +122,37 @@ export default function QuestionDetail() {
     </div>
   );
 }
+<section ref={answersRef} aria-label="Community answers">
+  <h2 className={styles.sectionTitle}>Community Answers ({answerCount})</h2>
+
+  {answerCount === 0 ? (
+    <div className={styles.empty}>
+      <p className={styles.emptyTitle}>Be the first to help!</p>
+      <p className={styles.emptyText}>
+        This question is waiting for an expert like you. Share your knowledge
+        and earn reputation points.
+      </p>
+    </div>
+  ) : (
+    <ul className={styles.answerList}>
+      {answers.map((answer, index) => {
+        const name = getUsername(answer);
+        return (
+          <li key={answer.id ?? answer._id ?? index} className={styles.card}>
+            <div className={styles.author}>
+              <span className={styles.avatar}>{getInitials(name)}</span>
+              <div>
+                <p className={styles.authorName}>{name}</p>
+                <p className={styles.date}>{formatDate(answer.createdAt)}</p>
+              </div>
+            </div>
+
+            <div className={styles.markdown}>
+              <ReactMarkdown>{answer.content ?? ""}</ReactMarkdown>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</section>
