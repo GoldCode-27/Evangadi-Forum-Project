@@ -2,24 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 
-import { apiClient } from "../../core/api.client.js";
-import { authService } from "../../services/auth.service.js";
+import { apiClient } from "../../services/core/api.client.js";
+import { authService } from "../../services/auth/auth.service.js";
 import styles from "./QuestionDetail.module.css";
 
 const MIN_ANSWER_LENGTH = 20;
 
-/* ---------- helpers ---------- */
 
-// Backend field names may differ, so read them defensively
+// get the name of person who posted the question
 const getUsername = (item) => {
-  const a = item?.author || item?.user || {};
-  const full = [a.firstName, a.lastName].filter(Boolean).join(" ");
-  return a.fullName || full || a.name || a.username || item?.authorName || "Anonymous";
+  const person = item?.author || item?.user || {};
+  const full = [person.firstName, person.lastName].filter(Boolean).join(" ");
+  return person.fullName || full || person.name || person.username || item?.authorName || "Anonymous";
 };
 
-// Id of whoever wrote the question (field names are a guess, check console.log)
+// Id of whoever wrote the question 
 const getAuthorId = (item) =>
-  item?.author?.id ?? item?.author?._id ?? item?.authorId ?? item?.userId;
+  item?.author?.id || item?.author?._id || item?.authorId || item?.userId;
 
 // "Abebe Kebede" -> "AK"
 const getInitials = (name) =>
@@ -30,7 +29,7 @@ const getInitials = (name) =>
     .map((part) => part[0].toUpperCase())
     .join("") || "?";
 
-// 2026-05-01T... -> "5/1/2026"
+
 const formatDate = (value) => {
   if (!value) return "";
   const d = new Date(value);
@@ -40,7 +39,7 @@ const formatDate = (value) => {
 export default function QuestionDetail() {
   const { questionHash } = useParams();
 
-  /* ---------- state ---------- */
+  /* state */
   const [question, setQuestion] = useState(null);
   const [answers, setAnswers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,19 +50,18 @@ export default function QuestionDetail() {
   const answersRef = useRef(null);
   const textareaRef = useRef(null);
 
-  /* ---------- fetch question + answers ---------- */
+  /* fetch question + answers */
   useEffect(() => {
     const load = async () => {
       setIsLoading(true);
       setLoadFailed(false);
       try {
         // TEMP: replace with questionService.getSingleQuestion(questionHash)
-        // once question.service.js is merged
         const response = await apiClient.get(`/api/questions/${questionHash}`);
         const data = response.data;
-        const q = data?.question ?? data;
+        const q = data?.question || data;
         setQuestion(q);
-        setAnswers(data?.answers ?? q?.answers ?? []);
+        setAnswers(data?.answers || q?.answers || []);
       } catch {
         setLoadFailed(true);
       } finally {
@@ -74,25 +72,26 @@ export default function QuestionDetail() {
     load();
   }, [questionHash]);
 
-  /* ---------- share ---------- */
+  /* share */
   const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // clipboard not available: do nothing
+      // clipboard not available
     }
   };
 
-  /* ---------- answer form logic ---------- */
+  /* answer form logic */
   const user = authService.getStoredUser();
   const trimmed = answerText.trim();
   const isTooShort = trimmed.length < MIN_ANSWER_LENGTH;
-  const isOwnQuestion =
-    !!user && !!question && String(getAuthorId(question)) === String(user.id ?? user._id);
 
-  // Wrap the selected text in markdown, e.g. **text**
+
+  // is own question
+
+  // to format selected text insidethe answer textarea e.g. **text**
   const applyFormat = (before, after, placeholder) => {
     const el = textareaRef.current;
     if (!el) return;
@@ -101,18 +100,10 @@ export default function QuestionDetail() {
     const end = el.selectionEnd;
     const selected = answerText.slice(start, end) || placeholder;
 
-    setAnswerText(
-      answerText.slice(0, start) + before + selected + after + answerText.slice(end)
-    );
-
-    // put the cursor back on the selected text after React re-renders
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(start + before.length, start + before.length + selected.length);
-    });
+   
   };
 
-  /* ---------- loading and error screens ---------- */
+  /* loading and error screens */
   if (isLoading) {
     return <p className={styles.loading}>Loading question details...</p>;
   }
@@ -128,7 +119,7 @@ export default function QuestionDetail() {
     );
   }
 
-  /* ---------- the page ---------- */
+  /* the page */
   const authorName = getUsername(question);
   const answerCount = answers.length;
 
@@ -180,12 +171,12 @@ export default function QuestionDetail() {
               and earn reputation points.
             </p>
           </div>
-        ) : (
+        )  : (
           <ul className={styles.answerList}>
             {answers.map((answer, index) => {
               const name = getUsername(answer);
               return (
-                <li key={answer.id ?? answer._id ?? index} className={styles.card}>
+                <li key={answer.id || answer._id || index} className={styles.card}>
                   <div className={styles.author}>
                     <span className={styles.avatar}>{getInitials(name)}</span>
                     <div>
@@ -195,7 +186,7 @@ export default function QuestionDetail() {
                   </div>
 
                   <div className={styles.markdown}>
-                    <ReactMarkdown>{answer.content ?? ""}</ReactMarkdown>
+                    <ReactMarkdown>{answer.content || ""}</ReactMarkdown>
                   </div>
                 </li>
               );
@@ -233,7 +224,7 @@ export default function QuestionDetail() {
               className={styles.textarea}
               value={answerText}
               onChange={(e) => setAnswerText(e.target.value)}
-              placeholder="Type your answer here... You can use Markdown to format your code!"
+              placeholder="Type your answer here... !"
               aria-label="Your answer"
             />
           </div>
