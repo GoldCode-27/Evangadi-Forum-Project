@@ -46,7 +46,8 @@ export default function QuestionDetail() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [answerText, setAnswerText] = useState("");
-
+ const [isPosting, setIsPosting] = useState(false);
+ const [postError, setPostError] = useState("");
   const answersRef = useRef(null);
   const textareaRef = useRef(null);
 
@@ -70,7 +71,7 @@ export default function QuestionDetail() {
     };
 
     load();
-  }, [questionHash]);
+  }, [questionHash]); 
 
   /* share */
   const handleShare = async () => {
@@ -102,6 +103,32 @@ export default function QuestionDetail() {
 
    
   };
+  const handlePostAnswer = async () => {
+  // safety checks: the buttons are disabled in these cases, but guard anyway
+  if (isOwnQuestion || isTooShort) return;
+
+  setIsPosting(true);
+  setPostError("");
+
+  try {
+    // TEMP: replace with answerService.postAnswer(question.id, trimmed)
+    // once answer.service.js is merged
+    const response = await apiClient.post("/api/answers", {
+      questionId: question.id ?? question._id,
+      content: trimmed,
+    });
+
+    const created = response.data;
+    const newAnswer = created?.answer ?? created?.data ?? created;
+
+    setAnswers((prev) => [...prev, newAnswer]); // add it to the list
+    setAnswerText(""); // clear the box
+  } catch {
+    setPostError("Failed to post answer. Please try again.");
+  } finally {
+    setIsPosting(false);
+  }
+};
 
   /* loading and error screens */
   if (isLoading) {
@@ -199,7 +226,7 @@ export default function QuestionDetail() {
       {!isOwnQuestion && (
         <section className={`${styles.card} ${styles.form}`} aria-label="Contribute an answer">
           <h2 className={styles.formTitle}>Contribute an answer</h2>
-
+           {postError && <p className={styles.error}>{postError}</p>}
           <div className={styles.editor}>
             <div className={styles.toolbar}>
               <div className={styles.toolbarGroup}>
@@ -220,28 +247,37 @@ export default function QuestionDetail() {
             </div>
 
             <textarea
-              ref={textareaRef}
-              className={styles.textarea}
-              value={answerText}
-              onChange={(e) => setAnswerText(e.target.value)}
-              placeholder="Type your answer here... !"
-              aria-label="Your answer"
-            />
+                  ref={textareaRef}
+                   className={styles.textarea}
+                  value={answerText}
+                  onChange={(e) => {
+                setAnswerText(e.target.value);
+             if (postError) setPostError("");
+           }}
+              disabled={isPosting}
+             placeholder="Type your answer here... You can use Markdown to format your code!"
+            aria-label="Your answer"
+             />
           </div>
 
           <div className={styles.fitRow}>
-            <button type="button" className={styles.fitButton} disabled={isTooShort}>
-              Check draft fit
-            </button>
+            <button type="button" className={styles.fitButton} disabled={isPosting || isTooShort}>
+                Check draft fit
+           </button>
             <span className={styles.hint}>
               Relevance only. Not grading correctness. You need at least {MIN_ANSWER_LENGTH} characters.
             </span>
           </div>
 
           <div className={styles.submitRow}>
-            <button type="button" className={styles.submit} disabled={isTooShort}>
-              Post Your Answer
-            </button>
+            <button
+                type="button"
+                className={styles.submit}
+               onClick={handlePostAnswer}
+                disabled={isPosting || isTooShort}
+                >
+               {isPosting ? "Posting..." : "Post Your Answer"}
+              </button>
           </div>
         </section>
       )}
