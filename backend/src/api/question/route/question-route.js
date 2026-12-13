@@ -2,11 +2,11 @@ import express from 'express';
 import { authenticateUser } from "../../../middleware/authentication.js";
 import {
   createQuestionController,
-  // getQuestionsController,
+  getQuestionsController,
 } from "../controller/question-controller.js";
 import {
   createQuestionValidation,
-  // getQuestionsValidation,
+  getQuestionsValidation,
 } from "../validation/question-validator.js";
 
 const questionRouter = express.Router();
