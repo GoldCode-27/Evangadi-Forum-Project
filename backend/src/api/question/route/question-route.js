@@ -1,5 +1,5 @@
+
 import express from 'express';
-import { authenticateUser } from "../../../middleware/authentication.js";
 import {
   createQuestionController,
 } from "../controller/question-controller.js";
@@ -7,10 +7,18 @@ import {
   createQuestionValidation,
 } from "../validation/question-validator.js";
 
-const questionRouter = express.Router();
-questionRouter.use(authenticateUser);
 
-// POST /api/questions   Create Question
+import { authenticateUser } from '../../../middleware/authentication.js';
+
+import { generateQuestionDraftCoachController} from '../controller/question.controller.js';
+
+import { generateQuestionDraftCoachValidation } from '../validation/question-validator.js';
+
+const questionRouter = express.Router();
+
+questionRouter.use(authenticateUser); // Apply authentication middleware to all routes in this router
+
 questionRouter.post('/', createQuestionValidation, createQuestionController);
+questionRouter.post('/draft-coach', generateQuestionDraftCoachValidation, generateQuestionDraftCoachController);
 
 export default questionRouter;
