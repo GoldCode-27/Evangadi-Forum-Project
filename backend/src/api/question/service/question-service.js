@@ -39,9 +39,39 @@ export const searchQuestionsSemanticService = async ({
 };
 
 
+export const backfillFailedEmbeddingsService = async () => {
+  return await reEmbedFailedQuestions();
+};
+
 export const getSimilarQuestionsService = async ({
   questionHash,
-  k,
+  k = 5,
   threshold,
-})
+}) => {
+  const questionRows = await safeExecute(
+    "SELECT question_id AS id FROM questions WHERE question_hash = ? LIMIT 1",
+    [questionHash],
+  );
+  if (questionRows.length === 0) {
+    throw new NotFoundError("Question not found");
+  }
+  const questionId = questionRows[0].id;
+  const vectorConfig = getVectorConfig();
+  const searchThreshold =
+    threshold !== undefined ? threshold : vectorConfig.recommendThreshold;
+  const similarQuestions = await findSimilarQuestionsByQuestionId({
+    questionId,
+    threshold: searchThreshold,
+    k,
+  });
+  return {
+    data: similarQuestions,
+    meta: {
+      questionHash,
+      k,
+      threshold: searchThreshold,
+      total: similarQuestions.length,
+    },
+  };
+};
 

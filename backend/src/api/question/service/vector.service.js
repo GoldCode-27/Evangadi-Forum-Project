@@ -335,6 +335,120 @@ export async function findSimilarQuestionsByText({ sourceText, threshold, k }) {
 }
 
 
+/**
+ * Recommendation: find questions similar to an existing one using its stored embedding.
+ * The source question itself is excluded from results.
+ *
+ * @param {Object} params
+ * @param {number|string} params.questionId - Source question's ID.
+ * @param {number} [params.threshold]
+ * @param {number} [params.k]
+ * @returns {Promise<Object[]>}
+ */
+export async function findSimilarQuestionsByQuestionId({
+	questionId,
+	threshold,
+	k,
+}) {
+	const normalizedK = k > 0 ? Math.min(k, 20) : RECOMMEND_K;
+	const normalizedThreshold =
+		threshold >= 0 && threshold <= 1 ? threshold : RECOMMEND_THRESHOLD;
+
+	// Fetch the source question's stored embedding
+	let sourceEmbedding;
+	try {
+		const rows = await safeExecute(
+			"SELECT embedding, status FROM question_vectors WHERE question_id = ?",
+			[questionId],
+		);
+
+		if (rows.length === 0) return [];
+
+		const row = rows[0];
+		if (row.status !== "ready") return [];
+
+		sourceEmbedding =
+			typeof row.embedding === "string"
+				? JSON.parse(row.embedding)
+				: row.embedding;
+
+		if (!Array.isArray(sourceEmbedding) || sourceEmbedding.length === 0) {
+			console.warn(`Source question ${questionId} has invalid embedding format.`);
+			return [];
+		}
+
+		// FIX: same inverted .every() bug — corrected to match validateEmbedding
+		if (!sourceEmbedding.every((v) => typeof v === "number" && !isNaN(v))) {
+			console.warn(`Source question ${questionId} has invalid embedding values.`);
+			return [];
+		}
+	} catch (parseError) {
+		console.warn(
+			`Failed to parse embedding for question ${questionId}:`,
+			parseError,
+		);
+		return [];
+	}
+
+	let storedEmbeddings;
+	try {
+		storedEmbeddings = await retrieveReadyEmbeddings();
+	} catch (error) {
+		console.error("=== DATABASE ERROR IN SIMILAR QUESTIONS SEARCH ===");
+		console.error("Operation: findSimilarQuestionsByQuestionId - retrieve embeddings");
+		console.error("Question ID:", questionId);
+		console.error("Error:", error);
+		console.error("***************************");
+		throw error;
+	}
+
+	// Score all embeddings, excluding the source question
+	const similarities = [];
+	for (const stored of storedEmbeddings) {
+		if (String(stored.questionId) === String(questionId)) continue;
+
+		try {
+			const score = calculateCosineSimilarity(sourceEmbedding, stored.embedding);
+			if (score >= normalizedThreshold) {
+				similarities.push({ questionId: stored.questionId, score });
+			}
+		} catch (err) {
+			console.warn(
+				`Skipping question ${stored.questionId} — similarity failed ` +
+				`(source dim: ${sourceEmbedding.length}, stored dim: ${stored.embedding?.length ?? "unknown"}): ` +
+				err.message,
+			);
+		}
+	}
+
+	// Sort by score DESC, newest first as tiebreaker
+	similarities.sort((a, b) => b.score - a.score || b.questionId - a.questionId);
+
+	const topResults = similarities.slice(0, normalizedK);
+
+	if (topResults.length === 0) return [];
+
+	let questionMap;
+	try {
+		questionMap = await fetchQuestionDetails(topResults.map((r) => r.questionId));
+	} catch (error) {
+		console.error("=== DATABASE ERROR FETCHING QUESTION DETAILS ===");
+		console.error("Operation: findSimilarQuestionsByQuestionId - fetch details");
+		console.error("Source Question ID:", questionId);
+		console.error("Target Question IDs:", topResults.map((r) => r.questionId));
+		console.error("Error:", error);
+		console.error("***************************");
+		throw error;
+	}
+
+	return topResults
+		.filter((r) => questionMap[String(r.questionId)])
+		.map((r) => ({
+			score: Number(r.score.toFixed(6)),
+			...questionMap[String(r.questionId)],
+		}));
+}
+
 // ---------------------------------------------------------------------------
 // Backfill
 // ---------------------------------------------------------------------------
