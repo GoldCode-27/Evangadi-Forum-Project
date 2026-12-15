@@ -1,0 +1,146 @@
+
+.container {
+  width: 100%;
+  min-height: 80vh;
+  padding: 40px 20px;
+  background-color: #f4f8f9;
+}
+
+.formWrapper {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 35px;
+  background-color: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.formWrapper h1 {
+  margin: 0 0 10px;
+  color: #243b53;
+  font-size: 28px;
+}
+
+.description {
+  margin-bottom: 30px;
+  color: #627d98;
+  line-height: 1.6;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.formGroup label {
+  color: #243b53;
+  font-weight: 600;
+}
+
+.formGroup input,
+.formGroup textarea {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid #bcccdc;
+  border-radius: 6px;
+  outline: none;
+  font-size: 15px;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.formGroup input:focus,
+.formGroup textarea:focus {
+  border-color: #2d8a9e;
+  box-shadow: 0 0 0 2px rgba(45, 138, 158, 0.12);
+}
+
+.formGroup textarea {
+  resize: vertical;
+  min-height: 150px;
+}
+
+.actions {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 25px;
+}
+
+.actions button {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 6px;
+  background-color: #2d8a9e;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.actions button:hover:not(:disabled) {
+  background-color: #226b7b;
+}
+
+.actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error {
+  padding: 12px;
+  color: #b42318;
+  background-color: #fef3f2;
+  border-radius: 6px;
+}
+
+.success {
+  padding: 12px;
+  color: #067647;
+  background-color: #ecfdf3;
+  border-radius: 6px;
+}
+
+.feedback {
+  margin-top: 30px;
+  padding: 20px;
+  background-color: #f0f7ff;
+  border-left: 4px solid #2d8a9e;
+  border-radius: 6px;
+}
+
+.feedback h2 {
+  margin-top: 0;
+  color: #243b53;
+}
+
+.feedback li {
+  margin-bottom: 10px;
+  color: #334e68;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 20px 12px;
+  }
+
+  .formWrapper {
+    padding: 22px 16px;
+  }
+
+  .formWrapper h1 {
+    font-size: 23px;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}
