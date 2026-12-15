@@ -2,7 +2,7 @@
 import express from 'express';
 import {
   createQuestionController,
-} from "../controller/question-controller.js";
+} from '../controller/question.controller.js';
 import {
   createQuestionValidation,
 } from "../validation/question-validator.js";
