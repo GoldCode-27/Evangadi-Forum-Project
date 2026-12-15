@@ -1,12 +1,9 @@
 
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { questionService } from '../../services/question.service.js';
 import styles from './PostQuestion.module.css';
 
 function PostQuestion() {
-  const navigate = useNavigate();
-
   const [formData, setFormData] = useState({
     title: '',
     content: '',
@@ -15,38 +12,70 @@ function PostQuestion() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCoaching, setIsCoaching] = useState(false);
   const [coachFeedback, setCoachFeedback] = useState([]);
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [published, setPublished] = useState(false);
 
   function validateForm() {
+    const newErrors = {};
+
     if (formData.title.trim().length < 5) {
-      setError('Title must be at least 5 characters long.');
-      return false;
+      newErrors.title = 'Question title must be at least 5 characters';
+    }
+
+    if (formData.title.trim().length > 255) {
+      newErrors.title = 'Question title must be at most 255 characters';
     }
 
     if (formData.content.trim().length < 10) {
-      setError('Question content must be at least 10 characters long.');
-      return false;
+      newErrors.content = 'Question content must be at least 10 characters';
     }
 
-    return true;
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   }
 
   function handleChange(event) {
     const { name, value } = event.target;
 
-    setFormData((previousData) => ({
-      ...previousData,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }));
 
+    setErrors((previous) => ({
+      ...previous,
+      [name]: '',
+    }));
+
     setError('');
-    setSuccess('');
+  }
+
+  function insertFormatting(before, after = before) {
+    const textarea = document.getElementById('content');
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = formData.content.slice(start, end);
+
+    const updated =
+      formData.content.slice(0, start) +
+      before +
+      selected +
+      after +
+      formData.content.slice(end);
+
+    setFormData((previous) => ({
+      ...previous,
+      content: updated,
+    }));
+
+    textarea.focus();
   }
 
   async function handleGetFeedback() {
     setError('');
-    setSuccess('');
 
     if (!validateForm()) return;
 
@@ -60,7 +89,7 @@ function PostQuestion() {
 
       setCoachFeedback(tips);
     } catch (err) {
-      setError(err.message || 'Unable to generate AI feedback.');
+      setError(err.message || 'Unable to generate AI suggestions.');
     } finally {
       setIsCoaching(false);
     }
@@ -68,9 +97,7 @@ function PostQuestion() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-
     setError('');
-    setSuccess('');
 
     if (!validateForm()) return;
 
@@ -79,72 +106,150 @@ function PostQuestion() {
 
       await questionService.createQuestion(formData);
 
-      setSuccess('Question created successfully!');
-      navigate('/dashboard');
+      setPublished(true);
     } catch (err) {
-      setError(err.message || 'Unable to create question.');
+      setError(err.message || 'Failed to post question. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  if (published) {
+    return (
+      <main className={styles.container}>
+        <div className={styles.successCard}>
+          <div className={styles.successIcon}>✓</div>
+          <h2>Thread published</h2>
+          <p>
+            Your post has been submitted successfully.
+            You can now share it with the Evangadi community.
+          </p>
+          <div className={styles.successActions}>
+            <button
+              type="button"
+              onClick={() => window.location.assign('/dashboard')}
+            >
+              Back to Dashboard
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPublished(false);
+                setFormData({ title: '', content: '' });
+                setCoachFeedback([]);
+              }}
+            >
+              Ask Another
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className={styles.container}>
-      <div className={styles.formWrapper}>
-        <h1>Ask a Question</h1>
-        <p className={styles.description}>
-          Share your question with the Evangadi community.
+      <header className={styles.pageHeader}>
+        <span>ASK THE COHORT</span>
+        <h1>Publish to the forum</h1>
+        <p>
+          Public threads help the whole cohort. Write as if a classmate
+          will debug your issue tomorrow. They only know what you put
+          on the page.
+        </p>
+      </header>
+
+      <section className={styles.guidelines}>
+        <h2>Write questions people can answer in one pass</h2>
+        <p>
+          Mentors volunteer their time. Give them runnable context,
+          expected vs actual behavior, and a tight scope.
         </p>
 
-        <form onSubmit={handleSubmit}>
-          <div className={styles.formGroup}>
-            <label htmlFor="title">Question Title</label>
-            <input
-              id="title"
-              name="title"
-              type="text"
-              value={formData.title}
-              onChange={handleChange}
-              placeholder="Enter your question title"
-            />
-          </div>
+        <h3>Checklist before you post</h3>
+        <ul>
+          <li><strong>Title as a headline</strong> that states the symptom and tech stack.</li>
+          <li><strong>Repro steps</strong> numbered, with environment details when needed.</li>
+          <li><strong>Minimal code</strong> in code blocks; trim unrelated lines.</li>
+          <li><strong>Exact errors</strong> copied verbatim, including stack traces.</li>
+        </ul>
 
-          <div className={styles.formGroup}>
-            <label htmlFor="content">Question Details</label>
+        <h3>Validation rules (enforced by the form)</h3>
+        <ul>
+          <li><strong>Title length:</strong> Must be between 5 and 255 characters.</li>
+          <li><strong>Body length:</strong> Must contain a minimum of 10 characters.</li>
+          <li><strong>Single topic:</strong> Split unrelated bugs into separate threads.</li>
+        </ul>
+      </section>
+
+      <form className={styles.formCard} onSubmit={handleSubmit}>
+        {error && <div className={styles.error}>{error}</div>}
+
+        <div className={styles.formGroup}>
+          <label htmlFor="title">Title</label>
+          <small>Be specific and imagine you're asking a question to another person.</small>
+          <input
+            id="title"
+            name="title"
+            value={formData.title}
+            onChange={handleChange}
+            placeholder="e.g. How do I handle state management using Context API in React?"
+            maxLength={255}
+            className={errors.title ? styles.invalid : ''}
+          />
+          {errors.title && <span className={styles.fieldError}>{errors.title}</span>}
+        </div>
+
+        <div className={styles.formGroup}>
+          <label htmlFor="content">What are the details of your problem?</label>
+          <small>Introduce the problem and expand on what you put in the title. Minimum 10 characters.</small>
+
+          <div className={styles.editor}>
+            <div className={styles.toolbar}>
+              <button type="button" onClick={() => insertFormatting('**')} title="Bold">
+                <strong>B</strong>
+              </button>
+              <button type="button" onClick={() => insertFormatting('*')} title="Italic">
+                <em>I</em>
+              </button>
+              <button type="button" onClick={() => insertFormatting('`')} title="Code">
+                {'</>'}
+              </button>
+              <button type="button" onClick={() => insertFormatting('[', '](url)')} title="Link">
+                ↗
+              </button>
+              <span>{formData.content.length} characters</span>
+            </div>
+
             <textarea
               id="content"
               name="content"
               value={formData.content}
               onChange={handleChange}
-              placeholder="Explain your question in detail..."
-              rows={7}
+              placeholder="Include all the information someone would need to answer your question... You can use Markdown to format your code!"
+              className={errors.content ? styles.invalid : ''}
             />
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
-          {success && <p className={styles.success}>{success}</p>}
+          {errors.content && (
+            <span className={styles.fieldError}>{errors.content}</span>
+          )}
+        </div>
 
-          <div className={styles.actions}>
-            <button
-              type="button"
-              onClick={handleGetFeedback}
-              disabled={isCoaching || isSubmitting}
-            >
-              {isCoaching ? 'Getting Feedback...' : 'Get AI Feedback'}
-            </button>
-
-            <button
-              type="submit"
-              disabled={isSubmitting || isCoaching}
-            >
-              {isSubmitting ? 'Submitting...' : 'Submit Question'}
-            </button>
-          </div>
-        </form>
+        <div className={styles.aiSection}>
+          <button
+            type="button"
+            onClick={handleGetFeedback}
+            disabled={isCoaching || isSubmitting}
+          >
+            {isCoaching ? 'Getting suggestions...' : '✧ AI suggestions'}
+          </button>
+          <small>Suggestions only. You still choose what to post.</small>
+        </div>
 
         {coachFeedback.length > 0 && (
           <section className={styles.feedback}>
-            <h2>AI Feedback</h2>
+            <h2>AI Suggestions</h2>
             <ul>
               {coachFeedback.map((tip, index) => (
                 <li key={index}>{tip}</li>
@@ -152,7 +257,30 @@ function PostQuestion() {
             </ul>
           </section>
         )}
-      </div>
+
+        <div className={styles.formFooter}>
+          <button
+            type="button"
+            className={styles.cancelButton}
+            onClick={() => {
+              setFormData({ title: '', content: '' });
+              setCoachFeedback([]);
+              setErrors({});
+              setError('');
+            }}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            className={styles.submitButton}
+            disabled={isSubmitting || isCoaching}
+          >
+            {isSubmitting ? 'Posting...' : 'Post Question  ➤'}
+          </button>
+        </div>
+      </form>
     </main>
   );
 }
