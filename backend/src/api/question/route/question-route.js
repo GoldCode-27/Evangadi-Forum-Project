@@ -3,11 +3,11 @@ import { authenticateUser } from "../../../middleware/authentication.js";
 import {
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
-} from '../controller/questionController.js';
+} from '../controller/question-controller.js';
 import {
   searchQuestionsSemanticValidation,
   getSingleQuestionValidation,
-} from '../validation/questionValidation.js';
+} from '../validation/question-validator.js';
 
 const questionRouter = express.Router();
 
