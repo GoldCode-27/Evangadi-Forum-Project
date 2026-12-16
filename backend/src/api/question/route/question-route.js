@@ -4,7 +4,7 @@ import {
   createQuestionController,
   generateQuestionDraftCoachController,
   assessAnswerAgainstQuestionController,
-} from '../controller/question.controller.js';
+} from '../controller/question-controller.js';
 
 import {
   createQuestionValidation,
