@@ -513,11 +513,11 @@ export function getVectorConfig() {
 // to get clean embedding
 
 // Normalize question text to lowercase NFKC for consistent embedding input.
-export function normalizeQuestionText({ title, content }) {
-	const titlePart = `${title || ""}`.normalize("NFKC").toLowerCase();
-	const contentPart = `${content || ""}`.normalize("NFKC").toLowerCase();
-	return normalizeWhitespace(contentPart ? `${titlePart} ${contentPart}` : titlePart);
-}
+// export function normalizeQuestionText({ title, content }) {
+// 	const titlePart = `${title || ""}`.normalize("NFKC").toLowerCase();
+// 	const contentPart = `${content || ""}`.normalize("NFKC").toLowerCase();
+// 	return normalizeWhitespace(contentPart ? `${titlePart} ${contentPart}` : titlePart);
+// }
 
 /**
  * Assert that `embedding` is a non-empty array of finite numbers.
@@ -531,38 +531,38 @@ function validateEmbedding(embedding) {
 	}
 	// FIX: was `.every(invalid)` — should throw when ANY value is invalid
 	if (!embedding.every((v) => typeof v === "number" && !isNaN(v))) {
-		throw new Error("Embedding must contain only valid numbers.");
+		throw new Error("Embedding must contain only valid numbers."); 
 	}
 }
-
+ 
 // Generate a vector embedding for `sourceText` using the Gemini API.
-export async function generateQuestionEmbedding(sourceText, options = {}) {
-	const { taskType = "RETRIEVAL_DOCUMENT" } = options;
+// export async function generateQuestionEmbedding(sourceText, options = {}) {
+// 	const { taskType = "RETRIEVAL_DOCUMENT" } = options;
 
-	try {
-		const response = await ai.models.embedContent({
-			model: GEMINI_EMBEDDING_MODEL,
-			contents: sourceText,
-			config: {
-				taskType,
-				outputDimensionality: 768,
-			},
-		});
+// 	try {
+// 		const response = await ai.models.embedContent({
+// 			model: GEMINI_EMBEDDING_MODEL,
+// 			contents: sourceText,
+// 			config: {
+// 				taskType,
+// 				outputDimensionality: 768,
+// 			},
+// 		});
 
-		// Guard before accessing nested value — prevents TypeError on bad responses
-		const values = response?.embeddings?.[0]?.values;
+// 		// Guard before accessing nested value — prevents TypeError on bad responses
+// 		const values = response?.embeddings?.[0]?.values;
 
-		if (!Array.isArray(values) || values.length === 0) {
-			throw new Error("Gemini embedding response does not contain values.");
-		}
+// 		if (!Array.isArray(values) || values.length === 0) {
+// 			throw new Error("Gemini embedding response does not contain values.");
+// 		}
 
-		return { embedding: values };
-	} catch (error) {
-		console.error("[generateQuestionEmbedding error]:", error);
-		console.error("***************************");
-		throw error;
-	}
-}
+// 		return { embedding: values };
+// 	} catch (error) {
+// 		console.error("[generateQuestionEmbedding error]:", error);
+// 		console.error("***************************");
+// 		throw error;
+// 	}
+// }
 
 
 // insert an embedding vector into `question_vectors`.

@@ -1,14 +1,13 @@
+import crypto from "crypto";
+import { safeExecute } from "../../../../db/config.js";
+import { BadRequestError, NotFoundError } from "../../../utils/errors/index.js";
 import {
+  findSimilarQuestionsByQuestionId,
   findSimilarQuestionsByText,
+  generateQuestionEmbedding,
   getVectorConfig,
   normalizeQuestionText,
-} from "./vector.service.js";
-import { safeExecute } from "../../../../db/config.js";
-import crypto from "crypto";
-import { BadRequestError } from "../../../utils/errors/index.js";
-import {
-  generateQuestionEmbedding,
-  normalizeQuestionText,
+  reEmbedFailedQuestions,
   storeQuestionVector,
 } from "./vector.service.js";
 
@@ -44,7 +43,6 @@ export const searchQuestionsSemanticService = async ({
     },
   };
 };
-
 
 export const backfillFailedEmbeddingsService = async () => {
   return await reEmbedFailedQuestions();
@@ -82,12 +80,11 @@ export const getSimilarQuestionsService = async ({
   };
 };
 
-
 const generateQuestionHash = () => crypto.randomBytes(8).toString("hex");
 
 // Creates a new question and stores its vector embedding for semantic search.
 export const createQuestionWithVectorService = async (payload) => {
-    // Extract required fields from the payload
+  // Extract required fields from the payload
   const { userId, title, content } = payload;
 
   // Prepare the SQL statement for inserting a new question
@@ -118,7 +115,7 @@ export const createQuestionWithVectorService = async (payload) => {
   // Retrieve the auto-generated ID of the newly inserted question
   const questionId = questionResult.insertId;
 
-  // Construct the result  object representing the created question
+  // Construct the result object representing the created question
   const creationResult = {
     id: questionId,
     questionHash,
@@ -167,4 +164,3 @@ export const createQuestionWithVectorService = async (payload) => {
     question: creationResult,
   };
 };
-
