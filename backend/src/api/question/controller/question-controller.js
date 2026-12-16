@@ -1,7 +1,10 @@
 
 import { StatusCodes } from 'http-status-codes';
 
-import { generateQuestionDraftCoachService } from '../service/geminiTextCoach.service.js';
+import {
+  generateQuestionDraftCoachService,
+  assessAnswerAgainstQuestionService,
+} from '../service/geminiTextCoach.service.js';
 
 import {
   createQuestionWithVectorService,
@@ -42,6 +45,29 @@ export const generateQuestionDraftCoachController = async (req, res, next,) => {
       message: 'Draft suggestions generated',
       data: {
         tips: result.suggestions,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const assessAnswerAgainstQuestionController = async (req, res, next) => {
+  try {
+    const { questionHash } = req.params;
+    const { answerText } = req.body;
+
+    const result = await assessAnswerAgainstQuestionService({
+      questionHash,
+      answerText,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: 'Answer fit assessed',
+      data: {
+        level: result.level,
+        note: result.note,
       },
     });
   } catch (error) {
