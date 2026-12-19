@@ -32,9 +32,9 @@ const AVATAR_COLORS = [
   { bg: "#fdba74", fg: "#0f172a" },
 ];
 
-/* helpers  */
+/* helpers */
 
-// Backend field names may differ
+// Backend field names may differ, so read them defensively
 const getUsername = (item) => {
   const a = item?.author || item?.user || {};
   const full = [a.firstName, a.lastName].filter(Boolean).join(" ");
@@ -42,7 +42,7 @@ const getUsername = (item) => {
 };
 
 const getAuthorId = (item) =>
-  item?.author?.id ?? item?.author?._id ?? item?.authorId ?? item?.userId;
+  item?.author?.id || item?.author?._id || item?.authorId || item?.userId;
 
 // "Abebe Kebede" -> "AK"
 const getInitials = (name) =>
@@ -78,7 +78,7 @@ function Avatar({ name }) {
   );
 }
 
-/* the page */
+/* the page*/
 
 export default function QuestionDetail() {
   const { questionHash } = useParams();
@@ -108,8 +108,6 @@ export default function QuestionDetail() {
       setIsLoading(true);
       setLoadFailed(false);
       try {
-        // TEMP: replace with questionService.getSingleQuestion(questionHash)
-        // once question.service.js is merged
         const response = await apiClient.get(`/api/questions/${questionHash}`);
         const data = response.data;
         const q = data?.question ?? data;
@@ -132,7 +130,7 @@ export default function QuestionDetail() {
   const isTooShort = trimmed.length < MIN_ANSWER_LENGTH;
   const isBusy = isPosting || isCheckingFit;
   const isOwnQuestion =
-    !!user && !!question && String(getAuthorId(question)) === String(user.id ?? user._id);
+    !!user && !!question && String(getAuthorId(question)) === String(user.id || user._id);
 
   /* share */
   const handleShare = async () => {
@@ -180,7 +178,6 @@ export default function QuestionDetail() {
     setPostError("");
 
     try {
-      // TEMP: replace with answerService.postAnswer(question.id, trimmed)
       // once answer.service.js is merged
       const response = await apiClient.post("/api/answers", {
         questionId: question.id ?? question._id,
@@ -210,7 +207,6 @@ export default function QuestionDetail() {
     setFitResult(null);
 
     try {
-      // TEMP: replace with questionService.assessAnswerFit(questionHash, trimmed)
       // once question.service.js is merged
       const response = await apiClient.post(`/api/questions/${questionHash}/answer-fit`, {
         answerText: trimmed,
@@ -344,7 +340,7 @@ export default function QuestionDetail() {
         )}
       </section>
 
-      {/* Answer form: hidden on  own question */}
+      {/* Answer form: hidden on the own question */}
       {!isOwnQuestion && (
         <section className={`${styles.card} ${styles.form}`} aria-label="Contribute an answer">
           <h2 className={styles.formTitle}>Contribute an answer</h2>

@@ -1,4 +1,13 @@
-/* loading and error  */
+/* Page content only: sidebar, top bar and footer come from Layout. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #334155;
+  padding-bottom: 48px;
+}
+
+/* ---------- loading and error ---------- */
 .loading {
   text-align: center;
   margin-top: 88px;
@@ -25,23 +34,55 @@
   color: #fff;
   text-decoration: none;
   font-weight: 600;
+  font-size: 0.875rem;
   padding: 9px 24px;
   border-radius: 8px;
 }
 
-/* page and question card */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  color: #334155;
+.primaryLink:hover {
+  background: #ea580c;
 }
 
+/* ---------- keyboard focus (same ring everywhere) ---------- */
+.primaryLink:focus-visible,
+.back:focus-visible,
+.relatedLink:focus-visible,
+.chip:focus-visible,
+.fitButton:focus-visible,
+.submit:focus-visible,
+.toolbar button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* ---------- icons (lucide-react) ---------- */
+.chip svg,
+.back svg,
+.fitButton svg,
+.toolbar svg {
+  flex: none;
+}
+
+/* ---------- layout: question card + related column ---------- */
 .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   align-self: flex-start;
   color: #0f172a;
   font-size: 0.875rem;
   text-decoration: none;
+}
+
+.back:hover {
+  color: #ea580c;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: start;
 }
 
 .card {
@@ -49,8 +90,10 @@
   border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 32px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
+/* ---------- author row ---------- */
 .author {
   display: flex;
   align-items: center;
@@ -65,10 +108,9 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #7dd8e6;
-  color: #0f172a;
   font-size: 0.875rem;
   font-weight: 600;
+  flex: none;
 }
 
 .authorName {
@@ -87,42 +129,87 @@
   margin: 0 0 16px;
   font-size: 1.625rem;
   line-height: 1.2;
+  font-weight: 700;
   color: #0f172a;
 }
 
-/* markdown */
+/* ---------- markdown ---------- */
 .markdown {
   line-height: 1.7;
   overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
 }
 
 .markdown p {
   margin: 0 0 16px;
 }
 
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  margin: 24px 0 8px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.markdown h1,
+.markdown h2 {
+  font-size: 1.5rem;
+}
+
+.markdown h3 {
+  font-size: 1.25rem;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0 0 16px;
+  padding-left: 24px;
+}
+
+.markdown li {
+  margin: 6px 0;
+}
+
+.markdown a {
+  color: #ea580c;
+}
+
 .markdown code {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875em;
   color: #ea580c;
   background: #fff7ed;
+  border: 1px solid #ffedd5;
   border-radius: 4px;
   padding: 1px 6px;
 }
 
 .markdown pre {
+  margin: 0 0 16px;
   padding: 16px 18px;
   background: #eff3f9;
   border-radius: 8px;
   overflow-x: auto;
+  line-height: 1.6;
 }
 
 .markdown pre code {
   color: #0f172a;
   background: none;
+  border: 0;
   padding: 0;
 }
 
-/* card footer */
+/* ---------- card footer ---------- */
 .cardFooter {
   display: flex;
   gap: 16px;
@@ -132,6 +219,9 @@
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font: inherit;
   font-size: 0.875rem;
   color: #0f172a;
@@ -142,9 +232,64 @@
   cursor: pointer;
 }
 
-/* answers */
+.chip:hover {
+  background: #e8eef5;
+}
+
+/* ---------- related questions ---------- */
+.relatedTitle {
+  margin: 0 0 20px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.relatedList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.relatedCard {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.relatedLink {
+  display: block;
+  color: #f97316;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.relatedLink:hover {
+  text-decoration: underline;
+}
+
+.relatedMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 0.6875rem;
+  color: #64748b;
+}
+
+/* ---------- answers ---------- */
+.answers {
+  margin-top: 16px;
+}
+
 .sectionTitle {
-  margin: 16px 0 24px;
+  margin: 0 0 24px;
   font-size: 1.125rem;
   font-weight: 700;
   color: #0f172a;
@@ -163,13 +308,156 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
+  padding: 48px 24px;
+  color: #94a3b8;
+  background: #f1f5f9;
+  border: 1px dashed #dbe3ec;
+  border-radius: 16px;
 }
+
+.emptyTitle {
+  margin: 12px 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.emptyText {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+/* ---------- answer form ---------- */
+.form {
+  margin-top: 24px;
+}
+
+.formTitle {
+  margin: 0 0 24px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
 .error {
   margin: 0 0 16px;
   color: #ef4444;
   font-size: 0.875rem;
 }
-/* AI answer fit */
+
+.editor {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.editor:focus-within {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 4px 8px;
+}
+
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: #0f172a;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  background: #e2e8f0;
+}
+
+.toolbarDivider {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: #cbd5e1;
+}
+
+.counter {
+  font-size: 0.75rem;
+  color: #334155;
+  padding-right: 4px;
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 262px;
+  padding: 24px;
+  font: inherit;
+  line-height: 1.6;
+  color: #0f172a;
+  background: #fff;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+}
+
+.textarea::placeholder {
+  color: #cbd5e1;
+}
+
+.fitRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.fitButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: #0f172a;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+
+.fitButton:hover:not(:disabled) {
+  background: #e8eef5;
+}
+
+.fitButton:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.hint {
+  font-size: 0.75rem;
+}
+
+/* ---------- AI answer fit result ---------- */
 .fit {
   margin-top: 16px;
   padding: 12px 16px;
@@ -198,4 +486,53 @@
 .fit_weak {
   background: #fef2f2;
   border-color: #dc2626;
+}
+
+/* ---------- submit ---------- */
+.submitRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.submit {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  background: #f97316;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 24px;
+  cursor: pointer;
+}
+
+.submit:hover:not(:disabled) {
+  background: #ea580c;
+}
+
+.submit:disabled {
+  background: #fdba74;
+  cursor: not-allowed;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .card {
+    padding: 20px;
+  }
+
+  .title {
+    font-size: 1.375rem;
+  }
+
+  .cardFooter {
+    flex-wrap: wrap;
+  }
 }
