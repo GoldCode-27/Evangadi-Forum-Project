@@ -1,12 +1,19 @@
-
 import express from 'express';
+
 import {
   createQuestionController,
+  generateQuestionDraftCoachController,
+  assessAnswerAgainstQuestionController,
+} from '../controller/question-controller.js';
+
   getQuestionsController,
   getSingleQuestionController
 } from "../controller/question-controller.js";
 import {
   createQuestionValidation,
+  generateQuestionDraftCoachValidation,
+  assessAnswerAgainstQuestionValidation,
+} from '../validation/question-validator.js';
   getQuestionsValidation,
   getSingleQuestionValidation
 } from "../validation/question-validator.js";
@@ -24,6 +31,18 @@ questionRouter.use(authenticateUser); // Apply authentication middleware to all 
 
 // POST /api/questions   Create Question
 questionRouter.post('/', createQuestionValidation, createQuestionController);
+
+questionRouter.post(
+  '/draft-coach',
+  generateQuestionDraftCoachValidation,
+  generateQuestionDraftCoachController
+);
+
+questionRouter.post(
+  '/:questionHash/answer-fit',
+  assessAnswerAgainstQuestionValidation,
+  assessAnswerAgainstQuestionController
+);
 
 // GET /api/questions
 questionRouter.get("/", getQuestionsValidation, getQuestionsController);

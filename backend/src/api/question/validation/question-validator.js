@@ -56,6 +56,26 @@ export const getQuestionsValidation = [
   validationErrorHandler,
 ];
 
+export const assessAnswerAgainstQuestionValidation = [
+  param('questionHash')
+    .isString()
+    .withMessage('Question hash must be a string')
+    .matches(/^[a-fA-F0-9]{16}$/)
+    .withMessage('Question hash must be a valid 16-character hexadecimal string'),
+
+  body('answerText')
+    .isString()
+    .withMessage('Answer text must be a string')
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage('Answer text is required')
+    .isLength({ min: 20 })
+    .withMessage('Answer text must be at least 20 characters'),
+
+  validationErrorHandler,
+];
+
 export const getSingleQuestionValidation = [
   param("questionHash")
     .isString()
