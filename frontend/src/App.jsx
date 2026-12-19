@@ -6,12 +6,12 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
-// import Layout from './components/Layout/Layout';
+import { Layout } from './components/Layout/Layout';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 import Auth from './pages/Auth/Auth';
-// import Dashboard from './pages/Dashboard/Dashboard';
+import Dashboard from './pages/Dashboard/Dashboard';
 import Landing from './pages/Landing/Landing';
-
+import QuestionDetail from './pages/QuestionDetail/QuestionDetail.jsx';
 function App() {
   return (
     <BrowserRouter>
@@ -22,7 +22,7 @@ function App() {
           <Route path='/auth' element={<Auth />} />
 
           {/* Protected routes with Layout */}
-          {/* <Route element={<Layout />}>
+          { <Route element={<Layout />}>
             <Route
               path='/dashboard'
               element={
@@ -48,13 +48,13 @@ function App() {
               }
             />
             <Route
-              path='/question/:id'
-              element={
-                <ProtectedRoute>
-                  <h1>Question Detail Page</h1>
-                </ProtectedRoute>
-              }
-            />
+               path='/questions/:questionHash'
+               element={
+                 <ProtectedRoute>
+                   <QuestionDetail />
+                 </ProtectedRoute>
+               }
+                />
             <Route
               path='/rag-documents'
               element={
@@ -64,7 +64,7 @@ function App() {
               }
             />
           </Route>
-
+}
           {/* Catch-all redirect */}
           <Route path='*' element={<Navigate to='/' replace />} />
         </Routes>
