@@ -1,48 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import {
-  ArrowLeft,
-  Bold,
-  Code,
-  Italic,
-  Link2,
-  MessageSquare,
-  Share2,
-  Sparkles,
-} from "lucide-react";
 
-import { apiClient } from "../../services/core/api.client.js";
-import { authService } from "../../services/auth/auth.service.js";
+import { questionService } from "../../services/question.service.js";
 import styles from "./QuestionDetail.module.css";
 
-const MIN_ANSWER_LENGTH = 20;
-
-const FIT_LABELS = {
-  strong: "Strong fit",
-  partial: "Partial fit",
-  weak: "Weak fit",
-};
-
-// Each person gets one of these, chosen from their name
-const AVATAR_COLORS = [
-  { bg: "#7dd8e6", fg: "#0f172a" },
-  { bg: "#064e3b", fg: "#ffffff" },
-  { bg: "#5eead4", fg: "#0f172a" },
-  { bg: "#fdba74", fg: "#0f172a" },
-];
-
-/* helpers */
-
 // Backend field names may differ, so read them defensively
-const getUsername = (item) => {
-  const a = item?.author || item?.user || {};
+const getAuthorName = (item) => {
+  const a = item?.author ?? item?.user ?? {};
   const full = [a.firstName, a.lastName].filter(Boolean).join(" ");
   return a.fullName || full || a.name || a.username || item?.authorName || "Anonymous";
 };
-
-const getAuthorId = (item) =>
-  item?.author?.id || item?.author?._id || item?.authorId || item?.userId;
 
 // "Abebe Kebede" -> "AK"
 const getInitials = (name) =>
@@ -53,13 +21,6 @@ const getInitials = (name) =>
     .map((part) => part[0].toUpperCase())
     .join("") || "?";
 
-// Same name -> same color every time
-const getAvatarColor = (name) => {
-  let hash = 0;
-  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-};
-
 // 2026-05-01T... -> "5/1/2026"
 const formatDate = (value) => {
   if (!value) return "";
@@ -67,53 +28,27 @@ const formatDate = (value) => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US");
 };
 
-/* small components */
-
-function Avatar({ name }) {
-  const { bg, fg } = getAvatarColor(name);
-  return (
-    <span className={styles.avatar} style={{ background: bg, color: fg }} aria-hidden="true">
-      {getInitials(name)}
-    </span>
-  );
-}
-
-/* the page*/
-
 export default function QuestionDetail() {
+  // 1. Read :questionHash from the URL (/questions/:questionHash)
   const { questionHash } = useParams();
 
-  /* state */
+  // 2. State: what the page needs to remember
   const [question, setQuestion] = useState(null);
   const [answers, setAnswers] = useState([]);
-  const [related, setRelated] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  const [answerText, setAnswerText] = useState("");
-  const [isPosting, setIsPosting] = useState(false);
-  const [postError, setPostError] = useState("");
-
-  const [isCheckingFit, setIsCheckingFit] = useState(false);
-  const [fitResult, setFitResult] = useState(null);
-  const [fitError, setFitError] = useState("");
-
-  const answersRef = useRef(null);
-  const textareaRef = useRef(null);
-
-  /* fetch question + answers (+ related questions if the backend sends them) */
+ const answersRef = useRef(null);
+  // 3. Fetch when the page opens (and again if the hash changes)
   useEffect(() => {
     const load = async () => {
       setIsLoading(true);
       setLoadFailed(false);
       try {
-        const response = await apiClient.get(`/api/questions/${questionHash}`);
-        const data = response.data;
+        const data = await questionService.getSingleQuestion(questionHash);
         const q = data?.question ?? data;
         setQuestion(q);
         setAnswers(data?.answers ?? q?.answers ?? []);
-        setRelated(data?.relatedQuestions ?? q?.relatedQuestions ?? []);
       } catch {
         setLoadFailed(true);
       } finally {
@@ -124,15 +59,7 @@ export default function QuestionDetail() {
     load();
   }, [questionHash]);
 
-  /* values used by the form */
-  const user = authService.getStoredUser();
-  const trimmed = answerText.trim();
-  const isTooShort = trimmed.length < MIN_ANSWER_LENGTH;
-  const isBusy = isPosting || isCheckingFit;
-  const isOwnQuestion =
-    !!user && !!question && String(getAuthorId(question)) === String(user.id || user._id);
-
-  /* share */
+  // 4. Share: copy the page link
   const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -143,92 +70,14 @@ export default function QuestionDetail() {
     }
   };
 
-  /* typing in the answer box */
-  const handleChange = (e) => {
-    setAnswerText(e.target.value);
-    if (postError) setPostError("");
-    if (fitResult) setFitResult(null); // a result only describes the text it checked
-  };
-
-  /* toolbar: wrap the selected text in markdown, e.g. **text** */
-  const applyFormat = (before, after, placeholder) => {
-    const el = textareaRef.current;
-    if (!el || isBusy) return;
-
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const selected = answerText.slice(start, end) || placeholder;
-
-    setAnswerText(
-      answerText.slice(0, start) + before + selected + after + answerText.slice(end)
-    );
-    if (fitResult) setFitResult(null);
-
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(start + before.length, start + before.length + selected.length);
-    });
-  };
-
-  /* post the answer */
-  const handlePostAnswer = async () => {
-    if (isOwnQuestion || isTooShort) return;
-
-    setIsPosting(true);
-    setPostError("");
-
-    try {
-      // once answer.service.js is merged
-      const response = await apiClient.post("/api/answers", {
-        questionId: question.id ?? question._id,
-        content: trimmed,
-      });
-
-      const created = response.data;
-      const newAnswer = created?.answer ?? created?.data ?? created;
-
-      setAnswers((prev) => [...prev, newAnswer]);
-      setAnswerText("");
-      setFitResult(null);
-      setFitError("");
-    } catch {
-      setPostError("Failed to post answer. Please try again.");
-    } finally {
-      setIsPosting(false);
-    }
-  };
-
-  /* AI answer fit */
-  const handleCheckFit = async () => {
-    if (isTooShort) return;
-
-    setIsCheckingFit(true);
-    setFitError("");
-    setFitResult(null);
-
-    try {
-      // once question.service.js is merged
-      const response = await apiClient.post(`/api/questions/${questionHash}/answer-fit`, {
-        answerText: trimmed,
-      });
-
-      const result = response.data;
-      setFitResult(result?.data ?? result); // expects { level, note }
-    } catch {
-      setFitError("Failed to check draft fit. Please try again.");
-    } finally {
-      setIsCheckingFit(false);
-    }
-  };
-
-  /* loading and error screens */
+  // 5. Render one of three things: loading, error, or the page
   if (isLoading) {
-    return <p className={styles.loading} role="status">Loading question details...</p>;
+    return <p className={styles.loading}>Loading question details...</p>;
   }
 
   if (loadFailed || !question) {
     return (
-      <div className={styles.errorState} role="alert">
+      <div className={styles.errorState}>
         <p className={styles.errorTitle}>Failed to load question details.</p>
         <Link to="/dashboard" className={styles.primaryLink}>
           Return to Dashboard
@@ -237,182 +86,73 @@ export default function QuestionDetail() {
     );
   }
 
-  /* the page */
-  const authorName = getUsername(question);
+  const authorName = getAuthorName(question);
   const answerCount = answers.length;
-  const answerLabel = `${answerCount} ${answerCount === 1 ? "Answer" : "Answers"}`;
 
   return (
     <div className={styles.page}>
       <Link to="/dashboard" className={styles.back}>
-        <ArrowLeft size={16} /> Back to feed
+        ← Back to feed
       </Link>
 
-      <div className={styles.layout}>
-        {/* Question card */}
-        <article className={styles.card}>
-          <div className={styles.author}>
-            <Avatar name={authorName} />
-            <div>
-              <p className={styles.authorName}>{authorName}</p>
-              <p className={styles.date}>Posted {formatDate(question.createdAt)}</p>
-            </div>
+      <article className={styles.card}>
+        <div className={styles.author}>
+          <span className={styles.avatar}>{getInitials(authorName)}</span>
+          <div>
+            <p className={styles.authorName}>{authorName}</p>
+            <p className={styles.date}>Posted {formatDate(question.createdAt)}</p>
           </div>
+        </div>
 
-          <h1 className={styles.title}>{question.title}</h1>
+        <h1 className={styles.title}>{question.title}</h1>
 
-          <div className={styles.markdown}>
-            <ReactMarkdown>{question.content ?? ""}</ReactMarkdown>
-          </div>
+        <div className={styles.markdown}>
+          <ReactMarkdown>{question.content ?? ""}</ReactMarkdown>
+        </div>
 
-          <div className={styles.cardFooter}>
-            <button type="button" className={styles.chip} onClick={handleShare}>
-              <Share2 size={16} /> {copied ? "Link copied" : "Share"}
-            </button>
-            <button
-              type="button"
-              className={styles.chip}
-              onClick={() => answersRef.current?.scrollIntoView({ behavior: "smooth" })}
-            >
-              <MessageSquare size={16} /> {answerLabel}
-            </button>
-          </div>
-        </article>
-
-        {/* Related questions: only shown when the backend sends them */}
-        {related.length > 0 && (
-          <aside className={styles.related} aria-label="Related questions">
-            <h2 className={styles.relatedTitle}>Related Questions</h2>
-            <ul className={styles.relatedList}>
-              {related.map((item, index) => {
-                const hash = item.questionHash ?? item.hash ?? item.id ?? item._id;
-                return (
-                  <li key={hash ?? index} className={styles.relatedCard}>
-                    <Link to={`/questions/${hash}`} className={styles.relatedLink}>
-                      {item.title}
-                    </Link>
-                    <div className={styles.relatedMeta}>
-                      <span>{getUsername(item)}</span>
-                      <span>{formatDate(item.createdAt)}</span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
-        )}
-      </div>
-
-      {/* Community answers */}
-      <section ref={answersRef} className={styles.answers} aria-label="Community answers">
-        <h2 className={styles.sectionTitle}>Community Answers ({answerCount})</h2>
-
-        {answerCount === 0 ? (
-          <div className={styles.empty}>
-            <MessageSquare size={32} strokeWidth={1.5} />
-            <p className={styles.emptyTitle}>Be the first to help!</p>
-            <p className={styles.emptyText}>
-              This question is waiting for an expert like you. Share your knowledge
-              and earn reputation points.
-            </p>
-          </div>
-        ) : (
-          <ul className={styles.answerList}>
-            {answers.map((answer, index) => {
-              const name = getUsername(answer);
-              return (
-                <li key={answer.id ?? answer._id ?? index} className={styles.card}>
-                  <div className={styles.author}>
-                    <Avatar name={name} />
-                    <div>
-                      <p className={styles.authorName}>{name}</p>
-                      <p className={styles.date}>{formatDate(answer.createdAt)}</p>
-                    </div>
-                  </div>
-
-                  <div className={styles.markdown}>
-                    <ReactMarkdown>{answer.content ?? ""}</ReactMarkdown>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {/* Answer form: hidden on the own question */}
-      {!isOwnQuestion && (
-        <section className={`${styles.card} ${styles.form}`} aria-label="Contribute an answer">
-          <h2 className={styles.formTitle}>Contribute an answer</h2>
-
-          {postError && <p className={styles.error} role="alert">{postError}</p>}
-
-          <div className={styles.editor}>
-            <div className={styles.toolbar}>
-              <div className={styles.toolbarGroup}>
-                <button type="button" aria-label="Bold" onClick={() => applyFormat("**", "**", "bold text")}>
-                  <Bold size={16} />
-                </button>
-                <button type="button" aria-label="Italic" onClick={() => applyFormat("*", "*", "italic text")}>
-                  <Italic size={16} />
-                </button>
-                <span className={styles.toolbarDivider} />
-                <button type="button" aria-label="Code" onClick={() => applyFormat("`", "`", "code")}>
-                  <Code size={16} />
-                </button>
-                <button type="button" aria-label="Link" onClick={() => applyFormat("[", "](https://)", "link text")}>
-                  <Link2 size={16} />
-                </button>
-              </div>
-              <span className={styles.counter}>{answerText.length} characters</span>
-            </div>
-
-            <textarea
-              ref={textareaRef}
-              className={styles.textarea}
-              value={answerText}
-              onChange={handleChange}
-              disabled={isPosting}
-              placeholder="Type your answer here... You can use Markdown to format your code!"
-              aria-label="Your answer"
-            />
-          </div>
-
-          <div className={styles.fitRow}>
-            <button
-              type="button"
-              className={styles.fitButton}
-              onClick={handleCheckFit}
-              disabled={isBusy || isTooShort}
-            >
-              <Sparkles size={16} /> {isCheckingFit ? "Checking..." : "Check draft fit"}
-            </button>
-            <span className={styles.hint}>
-              Relevance only. Not grading correctness. You need at least {MIN_ANSWER_LENGTH} characters.
-            </span>
-          </div>
-
-          {fitError && <p className={styles.error} role="alert">{fitError}</p>}
-
-          {fitResult && (
-            <div className={`${styles.fit} ${styles[`fit_${fitResult.level}`] ?? ""}`} role="status">
-              <strong>{FIT_LABELS[fitResult.level] ?? "Answer fit"}</strong>
-              {fitResult.note && <p>{fitResult.note}</p>}
-            </div>
-          )}
-
-          <div className={styles.submitRow}>
-            <button
-              type="button"
-              className={styles.submit}
-              onClick={handlePostAnswer}
-              disabled={isBusy || isTooShort}
-            >
-              {isPosting ? "Posting..." : "Post Your Answer"}
-            </button>
-          </div>
-        </section>
-      )}
+        <div className={styles.cardFooter}>
+          <button type="button" className={styles.chip} onClick={handleShare}>
+            {copied ? "Link copied" : "Share"}
+          </button>
+          <button type="button" className={styles.chip}>
+            {answerCount} {answerCount === 1 ? "Answer" : "Answers"}
+          </button>
+        </div>
+      </article>
     </div>
   );
 }
+<section ref={answersRef} aria-label="Community answers">
+  <h2 className={styles.sectionTitle}>Community Answers ({answerCount})</h2>
+
+  {answerCount === 0 ? (
+    <div className={styles.empty}>
+      <p className={styles.emptyTitle}>Be the first to help!</p>
+      <p className={styles.emptyText}>
+        This question is waiting for an expert like you. Share your knowledge
+        and earn reputation points.
+      </p>
+    </div>
+  ) : (
+    <ul className={styles.answerList}>
+      {answers.map((answer, index) => {
+        const name = getUsername(answer);
+        return (
+          <li key={answer.id ?? answer._id ?? index} className={styles.card}>
+            <div className={styles.author}>
+              <span className={styles.avatar}>{getInitials(name)}</span>
+              <div>
+                <p className={styles.authorName}>{name}</p>
+                <p className={styles.date}>{formatDate(answer.createdAt)}</p>
+              </div>
+            </div>
+
+            <div className={styles.markdown}>
+              <ReactMarkdown>{answer.content ?? ""}</ReactMarkdown>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</section>
