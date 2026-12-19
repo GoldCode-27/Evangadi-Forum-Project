@@ -5,8 +5,12 @@ import { generateQuestionDraftCoachService } from '../service/geminiTextCoach.se
 
 import {
   createQuestionWithVectorService,
+  getQuestionsService,
+  getSingleQuestionService
 } from "../service/question-service.js";
 
+// Create Question
+// Route: POST /api/questions
 export const createQuestionController = async (req, res, next) => {
   try {
     // Pull validated fields from the request body
@@ -29,6 +33,64 @@ export const createQuestionController = async (req, res, next) => {
     next(error); // passes any error to the global error handler middleware
   }
 };
+
+// List Questions
+// Route: GET /api/questions
+export const getQuestionsController = async (req, res, next) => {
+  try {
+    // Bundle query params and the authenticated user's ID into a filters object
+    const filters = {
+      search: req.query.search, // optional keyword filter
+      mine: req.query.mine, // optional boolean — "show only my questions"
+      userId: req.user.id, // needed to apply the 'mine' filter in the service
+    };
+
+    // Service builds the dynamic SQL query based on which filters are present
+    const { data: questions, meta } = await getQuestionsService(filters);
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Questions fetched successfully.",
+      data: questions,
+      meta: {
+        limit: 100, // max records per request (hardcoded per spec)
+        total: meta.total, // total matching records found
+        sortBy: "newest",
+        sortOrder: "desc",
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+export const getSingleQuestionController = async (req, res, next) => {
+  try {
+    // questionHash is the 16-char hex identifier from the URL param
+    const { questionHash } = req.params;
+
+    // Service returns the question object and its array of answers
+    // If the hash doesn't match any record, the service throws a NotFoundError (404)
+    const { question, answers } = await getSingleQuestionService({
+      questionHash,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Question fetched successfully",
+      question,
+      answers,
+      answersMeta: {
+        limit: 100,
+        total: answers.length, // count the answers returned
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 export const generateQuestionDraftCoachController = async (req, res, next,) => {
   
