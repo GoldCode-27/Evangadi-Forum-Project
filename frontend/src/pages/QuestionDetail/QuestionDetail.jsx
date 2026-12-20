@@ -35,20 +35,11 @@ const AVATAR_COLORS = [
 
 // Backend field names may differ, so read them defensively
 const getUsername = (item) => {
-  const a = item?.author || item?.user || {};
-  const full = [a.firstName, a.lastName].filter(Boolean).join(" ");
-  return (
-    a.fullName ||
-    full ||
-    a.name ||
-    a.username ||
-    item?.authorName ||
-    "Anonymous"
-  );
+  const a = item?.author;
+  return [a?.firstName, a?.lastName].filter(Boolean).join(" ") || "Anonymous";
 };
 
-const getAuthorId = (item) =>
-  item?.author?.id || item?.author?._id || item?.authorId || item?.userId;
+const getAuthorId = (item) => item?.author?.id;
 
 // "Abebe Kebede" -> "AK"
 const getInitials = (name) =>
@@ -113,36 +104,46 @@ export default function QuestionDetail() {
   const textareaRef = useRef(null);
 
   /* fetch question + answers (+ related questions if the backend sends them) */
-  useEffect(() => {
-    const load = async () => {
-      setIsLoading(true);
-      setLoadFailed(false);
-      try {
-       const response = await apiClient.get(`/api/questions/${questionHash}`);
-const data = response.data;
-        const q = data?.question ?? data;
-        setQuestion(q);
-        setAnswers(data?.answers ?? q?.answers ?? []);
-        setRelated(data?.relatedQuestions ?? q?.relatedQuestions ?? []);
-      } catch {
-        setLoadFailed(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+ useEffect(() => {
+  let cancelled = false;
 
-    load();
-  }, [questionHash]);
+  const load = async () => {
+    setIsLoading(true);
+    setLoadFailed(false);
+    try {
+      const response = await apiClient.get(`/api/questions/${questionHash}`);
+      if (cancelled) return;
+
+      // { success, message, question, answers, answersMeta }
+      setQuestion(response.data.question);
+      setAnswers(response.data.answers ?? []);
+
+      // Related questions come from a separate endpoint. A failure here must not break the page.
+      apiClient
+        .get(`/api/questions/${questionHash}/similar`)
+        .then((res) => !cancelled && setRelated(res.data?.data ?? []))
+        .catch(() => !cancelled && setRelated([]));
+    } catch {
+      if (!cancelled) setLoadFailed(true);
+    } finally {
+      if (!cancelled) setIsLoading(false);
+    }
+  };
+
+  load();
+  return () => {
+    cancelled = true;
+  };
+}, [questionHash]);
 
   /* values used by the form */
   const user = authService.getStoredUser();
   const trimmed = answerText.trim();
   const isTooShort = trimmed.length < MIN_ANSWER_LENGTH;
   const isBusy = isPosting || isCheckingFit;
-  const isOwnQuestion =
-    !!user &&
-    !!question &&
-    String(getAuthorId(question)) === String(user.id || user._id);
+ const isOwnQuestion =
+  !!user && !!question &&
+  String(getAuthorId(question)) === String(user.id ?? user.userId ?? user._id);
 
   /* share */
   const handleShare = async () => {
@@ -197,19 +198,15 @@ const data = response.data;
     setPostError("");
 
     try {
-      // once answer.service.js is merged
-   const response = await apiClient.post("/api/answers", {
-  questionId: question.id ?? question._id,
+  const response = await apiClient.post("/api/answers", {
+  questionId: question.id,
   content: trimmed,
 });
 
-const created = response.data;
-const newAnswer = created?.answer ?? created?.data ?? created;
-
-      setAnswers((prev) => [...prev, newAnswer]);
-      setAnswerText("");
-      setFitResult(null);
-      setFitError("");
+setAnswers((prev) => [response.data.data, ...prev]);
+setAnswerText("");
+setFitResult(null);
+setFitError("");
     } catch {
       setPostError("Failed to post answer. Please try again.");
     } finally {
@@ -227,12 +224,11 @@ const newAnswer = created?.answer ?? created?.data ?? created;
 
     try {
       // once question.service.js is merged
-   const response = await apiClient.post(`/api/questions/${questionHash}/answer-fit`, {
+  const response = await apiClient.post(`/api/questions/${questionHash}/answer-fit`, {
   answerText: trimmed,
 });
 
-const result = response.data;
-setFitResult(result?.data ?? result);
+setFitResult(response.data.data); // { level, note }
     } catch {
       setFitError("Failed to check draft fit. Please try again.");
     } finally {
