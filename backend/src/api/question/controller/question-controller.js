@@ -1,6 +1,6 @@
 
 import { StatusCodes } from 'http-status-codes';
-
+ 
 import {
   generateQuestionDraftCoachService,
   assessAnswerAgainstQuestionService,
@@ -9,8 +9,11 @@ import {
 import {
   createQuestionWithVectorService,
   getQuestionsService,
-  getSingleQuestionService
+  getSingleQuestionService,
+  searchQuestionsSemanticService,
+  getSimilarQuestionsService,
 } from "../service/question-service.js";
+
 
 // Create Question
 // Route: POST /api/questions
@@ -136,12 +139,6 @@ export const assessAnswerAgainstQuestionController = async (req, res, next) => {
     next(error);
   }
 };
-import { StatusCodes } from "http-status-codes";
-import {
-  searchQuestionsSemanticService,
-  getSimilarQuestionsService,
-} from "../service/question.service.js"
-
 
 
 // ============================================================
