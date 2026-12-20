@@ -31,14 +31,20 @@ const AVATAR_COLORS = [
   { bg: "#5eead4", fg: "#0f172a" },
   { bg: "#fdba74", fg: "#0f172a" },
 ];
-
 /* helpers */
 
 // Backend field names may differ, so read them defensively
 const getUsername = (item) => {
   const a = item?.author || item?.user || {};
   const full = [a.firstName, a.lastName].filter(Boolean).join(" ");
-  return a.fullName || full || a.name || a.username || item?.authorName || "Anonymous";
+  return (
+    a.fullName ||
+    full ||
+    a.name ||
+    a.username ||
+    item?.authorName ||
+    "Anonymous"
+  );
 };
 
 const getAuthorId = (item) =>
@@ -72,7 +78,11 @@ const formatDate = (value) => {
 function Avatar({ name }) {
   const { bg, fg } = getAvatarColor(name);
   return (
-    <span className={styles.avatar} style={{ background: bg, color: fg }} aria-hidden="true">
+    <span
+      className={styles.avatar}
+      style={{ background: bg, color: fg }}
+      aria-hidden="true"
+    >
       {getInitials(name)}
     </span>
   );
@@ -108,8 +118,8 @@ export default function QuestionDetail() {
       setIsLoading(true);
       setLoadFailed(false);
       try {
-        const response = await apiClient.get(`/api/questions/${questionHash}`);
-        const data = response.data;
+       const response = await apiClient.get(`/api/questions/${questionHash}`);
+const data = response.data;
         const q = data?.question ?? data;
         setQuestion(q);
         setAnswers(data?.answers ?? q?.answers ?? []);
@@ -130,7 +140,9 @@ export default function QuestionDetail() {
   const isTooShort = trimmed.length < MIN_ANSWER_LENGTH;
   const isBusy = isPosting || isCheckingFit;
   const isOwnQuestion =
-    !!user && !!question && String(getAuthorId(question)) === String(user.id || user._id);
+    !!user &&
+    !!question &&
+    String(getAuthorId(question)) === String(user.id || user._id);
 
   /* share */
   const handleShare = async () => {
@@ -160,13 +172,20 @@ export default function QuestionDetail() {
     const selected = answerText.slice(start, end) || placeholder;
 
     setAnswerText(
-      answerText.slice(0, start) + before + selected + after + answerText.slice(end)
+      answerText.slice(0, start) +
+        before +
+        selected +
+        after +
+        answerText.slice(end),
     );
     if (fitResult) setFitResult(null);
 
     requestAnimationFrame(() => {
       el.focus();
-      el.setSelectionRange(start + before.length, start + before.length + selected.length);
+      el.setSelectionRange(
+        start + before.length,
+        start + before.length + selected.length,
+      );
     });
   };
 
@@ -179,13 +198,13 @@ export default function QuestionDetail() {
 
     try {
       // once answer.service.js is merged
-      const response = await apiClient.post("/api/answers", {
-        questionId: question.id ?? question._id,
-        content: trimmed,
-      });
+   const response = await apiClient.post("/api/answers", {
+  questionId: question.id ?? question._id,
+  content: trimmed,
+});
 
-      const created = response.data;
-      const newAnswer = created?.answer ?? created?.data ?? created;
+const created = response.data;
+const newAnswer = created?.answer ?? created?.data ?? created;
 
       setAnswers((prev) => [...prev, newAnswer]);
       setAnswerText("");
@@ -208,12 +227,12 @@ export default function QuestionDetail() {
 
     try {
       // once question.service.js is merged
-      const response = await apiClient.post(`/api/questions/${questionHash}/answer-fit`, {
-        answerText: trimmed,
-      });
+   const response = await apiClient.post(`/api/questions/${questionHash}/answer-fit`, {
+  answerText: trimmed,
+});
 
-      const result = response.data;
-      setFitResult(result?.data ?? result); // expects { level, note }
+const result = response.data;
+setFitResult(result?.data ?? result);
     } catch {
       setFitError("Failed to check draft fit. Please try again.");
     } finally {
@@ -223,7 +242,11 @@ export default function QuestionDetail() {
 
   /* loading and error screens */
   if (isLoading) {
-    return <p className={styles.loading} role="status">Loading question details...</p>;
+    return (
+      <p className={styles.loading} role="status">
+        Loading question details...
+      </p>
+    );
   }
 
   if (loadFailed || !question) {
@@ -255,7 +278,9 @@ export default function QuestionDetail() {
             <Avatar name={authorName} />
             <div>
               <p className={styles.authorName}>{authorName}</p>
-              <p className={styles.date}>Posted {formatDate(question.createdAt)}</p>
+              <p className={styles.date}>
+                Posted {formatDate(question.createdAt)}
+              </p>
             </div>
           </div>
 
@@ -272,7 +297,9 @@ export default function QuestionDetail() {
             <button
               type="button"
               className={styles.chip}
-              onClick={() => answersRef.current?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() =>
+                answersRef.current?.scrollIntoView({ behavior: "smooth" })
+              }
             >
               <MessageSquare size={16} /> {answerLabel}
             </button>
@@ -285,10 +312,14 @@ export default function QuestionDetail() {
             <h2 className={styles.relatedTitle}>Related Questions</h2>
             <ul className={styles.relatedList}>
               {related.map((item, index) => {
-                const hash = item.questionHash ?? item.hash ?? item.id ?? item._id;
+                const hash =
+                  item.questionHash ?? item.hash ?? item.id ?? item._id;
                 return (
                   <li key={hash ?? index} className={styles.relatedCard}>
-                    <Link to={`/questions/${hash}`} className={styles.relatedLink}>
+                    <Link
+                      to={`/questions/${hash}`}
+                      className={styles.relatedLink}
+                    >
                       {item.title}
                     </Link>
                     <div className={styles.relatedMeta}>
@@ -304,16 +335,22 @@ export default function QuestionDetail() {
       </div>
 
       {/* Community answers */}
-      <section ref={answersRef} className={styles.answers} aria-label="Community answers">
-        <h2 className={styles.sectionTitle}>Community Answers ({answerCount})</h2>
+      <section
+        ref={answersRef}
+        className={styles.answers}
+        aria-label="Community answers"
+      >
+        <h2 className={styles.sectionTitle}>
+          Community Answers ({answerCount})
+        </h2>
 
         {answerCount === 0 ? (
           <div className={styles.empty}>
             <MessageSquare size={32} strokeWidth={1.5} />
             <p className={styles.emptyTitle}>Be the first to help!</p>
             <p className={styles.emptyText}>
-              This question is waiting for an expert like you. Share your knowledge
-              and earn reputation points.
+              This question is waiting for an expert like you. Share your
+              knowledge and earn reputation points.
             </p>
           </div>
         ) : (
@@ -321,12 +358,17 @@ export default function QuestionDetail() {
             {answers.map((answer, index) => {
               const name = getUsername(answer);
               return (
-                <li key={answer.id ?? answer._id ?? index} className={styles.card}>
+                <li
+                  key={answer.id ?? answer._id ?? index}
+                  className={styles.card}
+                >
                   <div className={styles.author}>
                     <Avatar name={name} />
                     <div>
                       <p className={styles.authorName}>{name}</p>
-                      <p className={styles.date}>{formatDate(answer.createdAt)}</p>
+                      <p className={styles.date}>
+                        {formatDate(answer.createdAt)}
+                      </p>
                     </div>
                   </div>
 
@@ -342,29 +384,54 @@ export default function QuestionDetail() {
 
       {/* Answer form: hidden on the own question */}
       {!isOwnQuestion && (
-        <section className={`${styles.card} ${styles.form}`} aria-label="Contribute an answer">
+        <section
+          className={`${styles.card} ${styles.form}`}
+          aria-label="Contribute an answer"
+        >
           <h2 className={styles.formTitle}>Contribute an answer</h2>
 
-          {postError && <p className={styles.error} role="alert">{postError}</p>}
+          {postError && (
+            <p className={styles.error} role="alert">
+              {postError}
+            </p>
+          )}
 
           <div className={styles.editor}>
             <div className={styles.toolbar}>
               <div className={styles.toolbarGroup}>
-                <button type="button" aria-label="Bold" onClick={() => applyFormat("**", "**", "bold text")}>
+                <button
+                  type="button"
+                  aria-label="Bold"
+                  onClick={() => applyFormat("**", "**", "bold text")}
+                >
                   <Bold size={16} />
                 </button>
-                <button type="button" aria-label="Italic" onClick={() => applyFormat("*", "*", "italic text")}>
+                <button
+                  type="button"
+                  aria-label="Italic"
+                  onClick={() => applyFormat("*", "*", "italic text")}
+                >
                   <Italic size={16} />
                 </button>
                 <span className={styles.toolbarDivider} />
-                <button type="button" aria-label="Code" onClick={() => applyFormat("`", "`", "code")}>
+                <button
+                  type="button"
+                  aria-label="Code"
+                  onClick={() => applyFormat("`", "`", "code")}
+                >
                   <Code size={16} />
                 </button>
-                <button type="button" aria-label="Link" onClick={() => applyFormat("[", "](https://)", "link text")}>
+                <button
+                  type="button"
+                  aria-label="Link"
+                  onClick={() => applyFormat("[", "](https://)", "link text")}
+                >
                   <Link2 size={16} />
                 </button>
               </div>
-              <span className={styles.counter}>{answerText.length} characters</span>
+              <span className={styles.counter}>
+                {answerText.length} characters
+              </span>
             </div>
 
             <textarea
@@ -385,17 +452,26 @@ export default function QuestionDetail() {
               onClick={handleCheckFit}
               disabled={isBusy || isTooShort}
             >
-              <Sparkles size={16} /> {isCheckingFit ? "Checking..." : "Check draft fit"}
+              <Sparkles size={16} />{" "}
+              {isCheckingFit ? "Checking..." : "Check draft fit"}
             </button>
             <span className={styles.hint}>
-              Relevance only. Not grading correctness. You need at least {MIN_ANSWER_LENGTH} characters.
+              Relevance only. Not grading correctness. You need at least{" "}
+              {MIN_ANSWER_LENGTH} characters.
             </span>
           </div>
 
-          {fitError && <p className={styles.error} role="alert">{fitError}</p>}
+          {fitError && (
+            <p className={styles.error} role="alert">
+              {fitError}
+            </p>
+          )}
 
           {fitResult && (
-            <div className={`${styles.fit} ${styles[`fit_${fitResult.level}`] ?? ""}`} role="status">
+            <div
+              className={`${styles.fit} ${styles[`fit_${fitResult.level}`] ?? ""}`}
+              role="status"
+            >
               <strong>{FIT_LABELS[fitResult.level] ?? "Answer fit"}</strong>
               {fitResult.note && <p>{fitResult.note}</p>}
             </div>

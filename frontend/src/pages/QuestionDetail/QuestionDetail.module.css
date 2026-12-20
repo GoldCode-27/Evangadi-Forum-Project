@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 24px;
   color: #334155;
-  padding-bottom: 48px;
+  padding-bottom: 24px 32px 48px;
 }
 
 /* ---------- loading and error ---------- */
