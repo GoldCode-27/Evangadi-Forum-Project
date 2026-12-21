@@ -34,35 +34,14 @@ const AVATAR_COLORS = [
   { bg: "#5eead4", fg: "#0f172a" },
   { bg: "#fdba74", fg: "#0f172a" },
 ];
-/* helpers */
 
-const MIN_ANSWER_LENGTH = 20;
-
-const FIT_LABELS = {
-  strong: "Strong fit",
-  partial: "Partial fit",
-  weak: "Weak fit",
-};
-
-// Each person gets one of these, chosen from their name
-const AVATAR_COLORS = [
-  { bg: "#7dd8e6", fg: "#0f172a" },
-  { bg: "#064e3b", fg: "#ffffff" },
-  { bg: "#5eead4", fg: "#0f172a" },
-  { bg: "#fdba74", fg: "#0f172a" },
-];
 /* helpers */
 
 // Backend field names may differ, so read them defensively
 const getUsername = (item) => {
   const a = item?.author;
   return [a?.firstName, a?.lastName].filter(Boolean).join(" ") || "Anonymous";
-const getUsername = (item) => {
-  const a = item?.author;
-  return [a?.firstName, a?.lastName].filter(Boolean).join(" ") || "Anonymous";
 };
-
-const getAuthorId = (item) => item?.author?.id;
 
 const getAuthorId = (item) => item?.author?.id;
 
@@ -74,13 +53,6 @@ const getInitials = (name) =>
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("") || "?";
-
-// Same name -> same color every time
-const getAvatarColor = (name) => {
-  let hash = 0;
-  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-};
 
 // Same name -> same color every time
 const getAvatarColor = (name) => {
@@ -114,16 +86,14 @@ function Avatar({ name }) {
   );
 }
 
-/* the page*/
+/* the page */
 
 export default function QuestionDetail() {
   const { questionHash } = useParams();
 
   /* state */
-  /* state */
   const [question, setQuestion] = useState(null);
   const [answers, setAnswers] = useState([]);
-  const [related, setRelated] = useState([]);
   const [related, setRelated] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -187,19 +157,10 @@ export default function QuestionDetail() {
   const trimmed = answerText.trim();
   const isTooShort = trimmed.length < MIN_ANSWER_LENGTH;
   const isBusy = isPosting || isCheckingFit;
- const isOwnQuestion =
-  !!user && !!question &&
-  String(getAuthorId(question)) === String(user.id ?? user.userId ?? user._id);
-
-  /* share */
-  /* values used by the form */
-  const user = authService.getStoredUser();
-  const trimmed = answerText.trim();
-  const isTooShort = trimmed.length < MIN_ANSWER_LENGTH;
-  const isBusy = isPosting || isCheckingFit;
- const isOwnQuestion =
-  !!user && !!question &&
-  String(getAuthorId(question)) === String(user.id ?? user.userId ?? user._id);
+  const isOwnQuestion =
+    !!user &&
+    !!question &&
+    String(getAuthorId(question)) === String(user.id ?? user.userId ?? user._id);
 
   /* share */
   const handleShare = async () => {
@@ -260,7 +221,9 @@ export default function QuestionDetail() {
       setFitResult(null);
       setFitError("");
     } catch (error) {
-      setPostError(getRequestError(error, "Failed to post answer. Please try again."));
+      setPostError(
+        getRequestError(error, "Failed to post answer. Please try again."),
+      );
     } finally {
       setIsPosting(false);
     }
@@ -312,16 +275,12 @@ export default function QuestionDetail() {
 
   /* the page */
   const authorName = getUsername(question);
-  /* the page */
-  const authorName = getUsername(question);
   const answerCount = answers.length;
-  const answerLabel = `${answerCount} ${answerCount === 1 ? "Answer" : "Answers"}`;
   const answerLabel = `${answerCount} ${answerCount === 1 ? "Answer" : "Answers"}`;
 
   return (
     <div className={styles.page}>
       <Link to="/dashboard" className={styles.back}>
-        <ArrowLeft size={16} /> Back to feed
         <ArrowLeft size={16} /> Back to feed
       </Link>
 
@@ -337,25 +296,9 @@ export default function QuestionDetail() {
               </p>
             </div>
           </div>
-      <div className={styles.layout}>
-        {/* Question card */}
-        <article className={styles.card}>
-          <div className={styles.author}>
-            <Avatar name={authorName} />
-            <div>
-              <p className={styles.authorName}>{authorName}</p>
-              <p className={styles.date}>
-                Posted {formatDate(question.createdAt)}
-              </p>
-            </div>
-          </div>
 
           <h1 className={styles.title}>{question.title}</h1>
-          <h1 className={styles.title}>{question.title}</h1>
 
-          <div className={styles.markdown}>
-            <ReactMarkdown>{question.content ?? ""}</ReactMarkdown>
-          </div>
           <div className={styles.markdown}>
             <ReactMarkdown>{question.content ?? ""}</ReactMarkdown>
           </div>
@@ -404,60 +347,6 @@ export default function QuestionDetail() {
         )}
       </div>
 
-      {/* Community answers */}
-      <section
-        ref={answersRef}
-        className={styles.answers}
-        aria-label="Community answers"
-      >
-        <h2 className={styles.sectionTitle}>
-          Community Answers ({answerCount})
-        </h2>
-          <div className={styles.cardFooter}>
-            <button type="button" className={styles.chip} onClick={handleShare}>
-              <Share2 size={16} /> {copied ? "Link copied" : "Share"}
-            </button>
-            <button
-              type="button"
-              className={styles.chip}
-              onClick={() =>
-                answersRef.current?.scrollIntoView({ behavior: "smooth" })
-              }
-            >
-              <MessageSquare size={16} /> {answerLabel}
-            </button>
-          </div>
-        </article>
-
-        {/* Related questions: only shown when the backend sends them */}
-        {related.length > 0 && (
-          <aside className={styles.related} aria-label="Related questions">
-            <h2 className={styles.relatedTitle}>Related Questions</h2>
-            <ul className={styles.relatedList}>
-              {related.map((item, index) => {
-                const hash =
-                  item.questionHash ?? item.hash ?? item.id ?? item._id;
-                return (
-                  <li key={hash ?? index} className={styles.relatedCard}>
-                    <Link
-                      to={`/questions/${hash}`}
-                      className={styles.relatedLink}
-                    >
-                      {item.title}
-                    </Link>
-                    <div className={styles.relatedMeta}>
-                      <span>{getUsername(item)}</span>
-                      <span>{formatDate(item.createdAt)}</span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
-        )}
-      </div>
-
-      {/* Community answers */}
       <section
         ref={answersRef}
         className={styles.answers}
@@ -467,33 +356,6 @@ export default function QuestionDetail() {
           Community Answers ({answerCount})
         </h2>
 
-        {answerCount === 0 ? (
-          <div className={styles.empty}>
-            <MessageSquare size={32} strokeWidth={1.5} />
-            <p className={styles.emptyTitle}>Be the first to help!</p>
-            <p className={styles.emptyText}>
-              This question is waiting for an expert like you. Share your
-              knowledge and earn reputation points.
-            </p>
-          </div>
-        ) : (
-          <ul className={styles.answerList}>
-            {answers.map((answer, index) => {
-              const name = getUsername(answer);
-              return (
-                <li
-                  key={answer.id ?? answer._id ?? index}
-                  className={styles.card}
-                >
-                  <div className={styles.author}>
-                    <Avatar name={name} />
-                    <div>
-                      <p className={styles.authorName}>{name}</p>
-                      <p className={styles.date}>
-                        {formatDate(answer.createdAt)}
-                      </p>
-                    </div>
-                  </div>
         {answerCount === 0 ? (
           <div className={styles.empty}>
             <MessageSquare size={32} strokeWidth={1.5} />
@@ -607,7 +469,11 @@ export default function QuestionDetail() {
               disabled={isBusy || isTooShort}
             >
               {isCheckingFit ? (
-                <LoaderCircle className={styles.spinner} size={16} aria-hidden="true" />
+                <LoaderCircle
+                  className={styles.spinner}
+                  size={16}
+                  aria-hidden="true"
+                />
               ) : (
                 <Sparkles size={16} />
               )}
@@ -643,7 +509,11 @@ export default function QuestionDetail() {
               disabled={isBusy || isTooShort}
             >
               {isPosting && (
-                <LoaderCircle className={styles.spinner} size={16} aria-hidden="true" />
+                <LoaderCircle
+                  className={styles.spinner}
+                  size={16}
+                  aria-hidden="true"
+                />
               )}
               {isPosting ? "Posting..." : "Post Your Answer"}
             </button>
