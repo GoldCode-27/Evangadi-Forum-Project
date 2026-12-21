@@ -7,13 +7,16 @@ import {
   Code,
   Italic,
   Link2,
+  LoaderCircle,
   MessageSquare,
   Share2,
   Sparkles,
 } from "lucide-react";
 
 import { apiClient } from "../../services/core/api.client.js";
+import { postAnswer } from "../../services/answer.service.js";
 import { authService } from "../../services/auth/auth.service.js";
+import { questionService } from "../../services/question.service.js";
 import styles from "./QuestionDetail.module.css";
 
 const MIN_ANSWER_LENGTH = 20;
@@ -64,6 +67,9 @@ const formatDate = (value) => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US");
 };
 
+const getRequestError = (error, fallback) =>
+  error?.response?.data?.message || error?.message || fallback;
+
 /* small components */
 
 function Avatar({ name }) {
@@ -90,6 +96,7 @@ export default function QuestionDetail() {
   const [related, setRelated] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [copied, setCopied] = useState(false);
 
   const [answerText, setAnswerText] = useState("");
@@ -104,37 +111,45 @@ export default function QuestionDetail() {
   const textareaRef = useRef(null);
 
   /* fetch question + answers (+ related questions if the backend sends them) */
- useEffect(() => {
-  let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-  const load = async () => {
-    setIsLoading(true);
-    setLoadFailed(false);
-    try {
-      const response = await apiClient.get(`/api/questions/${questionHash}`);
-      if (cancelled) return;
+    const load = async () => {
+      setIsLoading(true);
+      setLoadFailed(false);
+      setLoadError("");
+      try {
+        const result = await questionService.getSingleQuestion(questionHash);
+        if (cancelled) return;
 
-      // { success, message, question, answers, answersMeta }
-      setQuestion(response.data.question);
-      setAnswers(response.data.answers ?? []);
+        setQuestion(result.question);
+        setAnswers(result.answers);
 
-      // Related questions come from a separate endpoint. A failure here must not break the page.
-      apiClient
-        .get(`/api/questions/${questionHash}/similar`)
-        .then((res) => !cancelled && setRelated(res.data?.data ?? []))
-        .catch(() => !cancelled && setRelated([]));
-    } catch {
-      if (!cancelled) setLoadFailed(true);
-    } finally {
-      if (!cancelled) setIsLoading(false);
-    }
-  };
+        apiClient
+          .get(`/api/questions/${questionHash}/similar`)
+          .then((response) => {
+            if (!cancelled) setRelated(response.data?.data ?? []);
+          })
+          .catch(() => {
+            if (!cancelled) setRelated([]);
+          });
+      } catch (error) {
+        if (!cancelled) {
+          setLoadFailed(true);
+          setLoadError(
+            getRequestError(error, "Failed to load question details."),
+          );
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
 
-  load();
-  return () => {
-    cancelled = true;
-  };
-}, [questionHash]);
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [questionHash]);
 
   /* values used by the form */
   const user = authService.getStoredUser();
@@ -192,23 +207,19 @@ export default function QuestionDetail() {
 
   /* post the answer */
   const handlePostAnswer = async () => {
-    if (isOwnQuestion || isTooShort) return;
+    if (isOwnQuestion || isTooShort || isBusy) return;
 
     setIsPosting(true);
     setPostError("");
 
     try {
-  const response = await apiClient.post("/api/answers", {
-  questionId: question.id,
-  content: trimmed,
-});
-
-setAnswers((prev) => [response.data.data, ...prev]);
-setAnswerText("");
-setFitResult(null);
-setFitError("");
-    } catch {
-      setPostError("Failed to post answer. Please try again.");
+      const answer = await postAnswer(question.id, trimmed);
+      setAnswers((previous) => [answer, ...previous]);
+      setAnswerText("");
+      setFitResult(null);
+      setFitError("");
+    } catch (error) {
+      setPostError(getRequestError(error, "Failed to post answer. Please try again."));
     } finally {
       setIsPosting(false);
     }
@@ -216,21 +227,22 @@ setFitError("");
 
   /* AI answer fit */
   const handleCheckFit = async () => {
-    if (isTooShort) return;
+    if (isTooShort || isBusy) return;
 
     setIsCheckingFit(true);
     setFitError("");
     setFitResult(null);
 
     try {
-      // once question.service.js is merged
-  const response = await apiClient.post(`/api/questions/${questionHash}/answer-fit`, {
-  answerText: trimmed,
-});
-
-setFitResult(response.data.data); // { level, note }
-    } catch {
-      setFitError("Failed to check draft fit. Please try again.");
+      const result = await questionService.assessAnswerFit(
+        questionHash,
+        trimmed,
+      );
+      setFitResult(result);
+    } catch (error) {
+      setFitError(
+        getRequestError(error, "Failed to check draft fit. Please try again."),
+      );
     } finally {
       setIsCheckingFit(false);
     }
@@ -239,16 +251,17 @@ setFitResult(response.data.data); // { level, note }
   /* loading and error screens */
   if (isLoading) {
     return (
-      <p className={styles.loading} role="status">
-        Loading question details...
-      </p>
+      <div className={styles.loading} role="status">
+        <LoaderCircle className={styles.spinner} size={20} aria-hidden="true" />
+        <span>Loading question details…</span>
+      </div>
     );
   }
 
   if (loadFailed || !question) {
     return (
       <div className={styles.errorState} role="alert">
-        <p className={styles.errorTitle}>Failed to load question details.</p>
+        <p className={styles.errorTitle}>{loadError}</p>
         <Link to="/dashboard" className={styles.primaryLink}>
           Return to Dashboard
         </Link>
@@ -398,6 +411,7 @@ setFitResult(response.data.data); // { level, note }
                 <button
                   type="button"
                   aria-label="Bold"
+                  disabled={isBusy}
                   onClick={() => applyFormat("**", "**", "bold text")}
                 >
                   <Bold size={16} />
@@ -405,6 +419,7 @@ setFitResult(response.data.data); // { level, note }
                 <button
                   type="button"
                   aria-label="Italic"
+                  disabled={isBusy}
                   onClick={() => applyFormat("*", "*", "italic text")}
                 >
                   <Italic size={16} />
@@ -413,6 +428,7 @@ setFitResult(response.data.data); // { level, note }
                 <button
                   type="button"
                   aria-label="Code"
+                  disabled={isBusy}
                   onClick={() => applyFormat("`", "`", "code")}
                 >
                   <Code size={16} />
@@ -420,6 +436,7 @@ setFitResult(response.data.data); // { level, note }
                 <button
                   type="button"
                   aria-label="Link"
+                  disabled={isBusy}
                   onClick={() => applyFormat("[", "](https://)", "link text")}
                 >
                   <Link2 size={16} />
@@ -435,7 +452,7 @@ setFitResult(response.data.data); // { level, note }
               className={styles.textarea}
               value={answerText}
               onChange={handleChange}
-              disabled={isPosting}
+              disabled={isBusy}
               placeholder="Type your answer here... You can use Markdown to format your code!"
               aria-label="Your answer"
             />
@@ -448,7 +465,11 @@ setFitResult(response.data.data); // { level, note }
               onClick={handleCheckFit}
               disabled={isBusy || isTooShort}
             >
-              <Sparkles size={16} />{" "}
+              {isCheckingFit ? (
+                <LoaderCircle className={styles.spinner} size={16} aria-hidden="true" />
+              ) : (
+                <Sparkles size={16} />
+              )}
               {isCheckingFit ? "Checking..." : "Check draft fit"}
             </button>
             <span className={styles.hint}>
@@ -480,6 +501,9 @@ setFitResult(response.data.data); // { level, note }
               onClick={handlePostAnswer}
               disabled={isBusy || isTooShort}
             >
+              {isPosting && (
+                <LoaderCircle className={styles.spinner} size={16} aria-hidden="true" />
+              )}
               {isPosting ? "Posting..." : "Post Your Answer"}
             </button>
           </div>

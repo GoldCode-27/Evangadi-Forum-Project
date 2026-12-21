@@ -1,15 +1,11 @@
-import { createAnswerService } from "../answers/answer.service.js"
+import { createAnswerService } from "./answer.service.js";
 
 export const createAnswerController = async (req, res, next) => {
   try {
     const { questionId, content } = req.body;
     const userId = req.user.id;
 
-    const answer = await createAnswerService(
-      questionId,
-      content,
-      userId
-    );
+    const answer = await createAnswerService({ questionId, content, userId });
 
     res.status(201).json({
       success: true,

@@ -9,9 +9,24 @@
 
 /* ---------- loading and error ---------- */
 .loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
   text-align: center;
   margin-top: 88px;
   color: #334155;
+}
+
+.spinner {
+  flex: none;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .errorState {
@@ -390,6 +405,11 @@
   background: #e2e8f0;
 }
 
+.toolbar button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
 .toolbarDivider {
   width: 1px;
   height: 16px;
@@ -453,6 +473,10 @@
   cursor: not-allowed;
 }
 
+.fitButton .spinner {
+  color: currentColor;
+}
+
 .hint {
   font-size: 0.75rem;
 }
@@ -496,6 +520,10 @@
 }
 
 .submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;

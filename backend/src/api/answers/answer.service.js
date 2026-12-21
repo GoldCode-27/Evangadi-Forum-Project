@@ -1,46 +1,45 @@
-import { safeExecute } from '../../../db/config.js'
-import { BadRequestError, NotFoundError } from '../../utils/errors/index.js'
+import { safeExecute } from '../../../db/config.js';
+import { BadRequestError, NotFoundError } from '../../utils/errors/index.js';
 
 export const createAnswerService = async ({ questionId, content, userId }) => {
-  // 1. Check if the question exists and verify its owner
   const questions = await safeExecute(
-    "SELECT id, user_id FROM questions WHERE id = ?",
-    [questionId]
+    'SELECT question_id AS id, user_id FROM questions WHERE question_id = ?',
+    [questionId],
   );
 
   if (questions.length === 0) {
-    throw new NotFoundError("Question not found");
+    throw new NotFoundError('Question not found');
   }
 
-  // 2. Make sure the user is not answering their own question
   if (Number(questions[0].user_id) === Number(userId)) {
-    throw new BadRequestError("You cannot answer your own question");
+    throw new BadRequestError('You cannot answer your own question');
   }
 
-  // 3. Insert answer into the database
   const insertResult = await safeExecute(
-    "INSERT INTO answers (question_id, user_id, content) VALUES (?, ?, ?)",
-    [questionId, userId, content]
+    'INSERT INTO answers (question_id, user_id, content) VALUES (?, ?, ?)',
+    [questionId, userId, content],
   );
 
-  // 4. Retrieve the newly created answer along with the author's information
   const rows = await safeExecute(
     `SELECT
-       a.id,
+       a.answer_id AS id,
        a.question_id AS questionId,
        a.content,
        a.created_at AS createdAt,
        a.updated_at AS updatedAt,
-       u.id AS authorId,
+       u.user_id AS authorId,
        u.first_name AS firstName,
        u.last_name AS lastName
      FROM answers a
-     JOIN users u ON u.id = a.user_id
-     WHERE a.id = ?`,
-    [insertResult.insertId]
+     JOIN users u ON u.user_id = a.user_id
+     WHERE a.answer_id = ?`,
+    [insertResult.insertId],
   );
 
   const row = rows[0];
+  if (!row) {
+    throw new Error('The answer was saved but could not be retrieved.');
+  }
 
   return {
     id: row.id,
