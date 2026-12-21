@@ -11,8 +11,9 @@ import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 import Auth from './pages/Auth/Auth';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Landing from './pages/Landing/Landing';
+import MyQuestions from './pages/MyQuestions/MyQuestions';
 import QuestionDetail from './pages/QuestionDetail/QuestionDetail.jsx';
-function App() {
+function App() { 
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -43,7 +44,7 @@ function App() {
               path='/my-questions'
               element={
                 <ProtectedRoute>
-                  <h1>My Questions Page</h1>
+                  <MyQuestions />
                 </ProtectedRoute>
               }
             />
