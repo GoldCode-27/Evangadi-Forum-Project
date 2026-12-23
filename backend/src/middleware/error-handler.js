@@ -7,8 +7,17 @@ export const errorHandler = (err, req, res, next) => {
   };
 
   if (err?.code === 'ER_DUP_ENTRY') {
-    customError.statusCode = StatusCodes.BAD_REQUEST;
-    customError.msg = 'Duplicate value entered for a unique field';
+    const duplicateKey = err.sqlMessage?.match(
+      /for key ['`]?([^'`]+)['`]?/i,
+    )?.[1];
+    console.error('Database unique constraint conflict', {
+      method: req.method,
+      path: req.originalUrl,
+      key: duplicateKey || 'unknown',
+    });
+    customError.statusCode = StatusCodes.CONFLICT;
+    customError.msg =
+      'This request conflicts with an existing record. Please try again.';
   }
 
   return res.status(customError.statusCode).json({ msg: customError.msg });

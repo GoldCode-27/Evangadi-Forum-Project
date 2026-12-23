@@ -94,20 +94,34 @@ export const createQuestionWithVectorService = async ({
   title,
   content,
 }) => {
-  const questionHash = generateQuestionHash();
+  let questionHash;
   let questionResult;
 
-  try {
-    questionResult = await safeExecute(
-      "INSERT INTO questions (question_hash, user_id, title, content) VALUES (?, ?, ?, ?)",
-      [questionHash, userId, title, content],
-    );
-  } catch (error) {
-    // Foreign key violation: the user does not exist
-    if (error?.code === "ER_NO_REFERENCED_ROW_2") {
-      throw new BadRequestError("User does not exist.");
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    questionHash = generateQuestionHash();
+
+    try {
+      questionResult = await safeExecute(
+        "INSERT INTO questions (question_hash, user_id, title, content) VALUES (?, ?, ?, ?)",
+        [questionHash, userId, title, content],
+      );
+      break;
+    } catch (error) {
+      const isHashCollision =
+        error?.code === "ER_DUP_ENTRY" &&
+        /for key ['`]?([^'`]+\.)?question_hash['`]?/i.test(
+          error.sqlMessage || "",
+        );
+      if (isHashCollision && attempt < 2) {
+        continue;
+      }
+
+      // Foreign key violation: the user does not exist
+      if (error?.code === "ER_NO_REFERENCED_ROW_2") {
+        throw new BadRequestError("User does not exist.");
+      }
+      throw error;
     }
-    throw error;
   }
 
   const question = {
