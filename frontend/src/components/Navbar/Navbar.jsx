@@ -57,6 +57,12 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
     }
   };
 
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const search = query.trim();
+    navigate(search ? `/dashboard?q=${encodeURIComponent(search)}` : "/dashboard");
+  };
+
   return (
     <header className={styles.navbar}>
       <div className={styles.navbar__titleBlock}>
@@ -125,3 +131,4 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
     </header>
   );
 }
+

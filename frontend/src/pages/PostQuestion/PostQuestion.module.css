@@ -379,7 +379,11 @@
   margin-top: 30px;
 }
 
-.successActions button {
+.successActions button,
+.successActions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 145px;
   padding: 12px 18px;
   border: none;
@@ -389,14 +393,16 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  text-decoration: none;
 }
 
-.successActions button + button {
+.successActions a:nth-child(2) {
   background: #e8edf4;
   color: #202938;
 }
 
-.successActions button:hover {
+.successActions button:hover,
+.successActions a:hover {
   opacity: 0.88;
 }
 
@@ -456,7 +462,8 @@
     flex-direction: column;
   }
 
-  .successActions button {
+  .successActions button,
+  .successActions a {
     width: 100%;
   }
 }

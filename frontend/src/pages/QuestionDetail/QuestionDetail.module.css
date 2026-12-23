@@ -2,9 +2,9 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   color: #334155;
-  padding-bottom: 24px 32px 48px;
+  padding-bottom: 28px;
 }
 
 /* ---------- loading and error ---------- */
@@ -95,54 +95,64 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 3fr) minmax(150px, 1.05fr);
+  gap: 20px;
   align-items: start;
 }
 
 .card {
+  min-width: 0;
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 1px solid #e7edf4;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+}
+
+.questionCard {
+  grid-column: 1;
+}
+
+.answerCard {
+  padding: 14px;
 }
 
 /* ---------- author row ---------- */
 .author {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 9px;
+  margin-bottom: 14px;
 }
 
 .avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 25px;
+  height: 25px;
   border-radius: 50%;
-  font-size: 0.875rem;
+  font-size: 0.625rem;
   font-weight: 600;
   flex: none;
 }
 
 .authorName {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: #0f172a;
 }
 
 .date {
   margin: 2px 0 0;
-  font-size: 0.75rem;
+  color: #64748b;
+  font-size: 0.5625rem;
 }
 
 .title {
-  margin: 0 0 16px;
-  font-size: 1.625rem;
+  margin: 0 0 12px;
+  font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 700;
   color: #0f172a;
@@ -150,7 +160,8 @@
 
 /* ---------- markdown ---------- */
 .markdown {
-  line-height: 1.7;
+  font-size: 0.8125rem;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
@@ -177,11 +188,11 @@
 
 .markdown h1,
 .markdown h2 {
-  font-size: 1.5rem;
+  font-size: 1.125rem;
 }
 
 .markdown h3 {
-  font-size: 1.25rem;
+  font-size: 1rem;
 }
 
 .markdown ul,
@@ -227,10 +238,10 @@
 /* ---------- card footer ---------- */
 .cardFooter {
   display: flex;
-  gap: 16px;
-  margin-top: 28px;
-  padding-top: 24px;
-  border-top: 1px solid #e2e8f0;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #edf1f6;
 }
 
 .chip {
@@ -238,12 +249,12 @@
   align-items: center;
   gap: 8px;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.6875rem;
   color: #0f172a;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 9px 16px;
+  border-radius: 6px;
+  padding: 7px 10px;
   cursor: pointer;
 }
 
@@ -253,8 +264,8 @@
 
 /* ---------- related questions ---------- */
 .relatedTitle {
-  margin: 0 0 20px;
-  font-size: 1.125rem;
+  margin: 0 0 12px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #0f172a;
 }
@@ -265,21 +276,21 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 9px;
 }
 
 .relatedCard {
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 1px solid #e7edf4;
+  border-radius: 7px;
+  padding: 11px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025);
 }
 
 .relatedLink {
   display: block;
   color: #f97316;
-  font-size: 0.875rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.4;
   text-decoration: none;
@@ -293,19 +304,28 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 14px;
-  font-size: 0.6875rem;
+  margin-top: 9px;
+  font-size: 0.5625rem;
   color: #64748b;
+}
+
+.relatedEmpty {
+  padding: 12px;
+  color: #64748b;
+  background: #fff;
+  border: 1px solid #e7edf4;
+  border-radius: 7px;
+  font-size: 0.6875rem;
 }
 
 /* ---------- answers ---------- */
 .answers {
-  margin-top: 16px;
+  width: 100%;
 }
 
 .sectionTitle {
-  margin: 0 0 24px;
-  font-size: 1.125rem;
+  margin: 4px 0 12px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #0f172a;
 }
@@ -316,7 +336,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .empty {
@@ -324,7 +344,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 48px 24px;
+  padding: 28px 20px;
   color: #94a3b8;
   background: #f1f5f9;
   border: 1px dashed #dbe3ec;
@@ -333,20 +353,20 @@
 
 .emptyTitle {
   margin: 12px 0 0;
-  font-size: 1rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: #0f172a;
 }
 
 .emptyText {
   margin: 4px 0 0;
-  font-size: 0.875rem;
+  font-size: 0.6875rem;
   color: #334155;
 }
 
 /* ---------- answer form ---------- */
 .form {
-  margin-top: 24px;
+  margin-top: 4px;
 }
 
 .formTitle {
@@ -547,17 +567,27 @@
 /* ---------- responsive ---------- */
 @media (max-width: 960px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(150px, 1.05fr);
+    gap: 16px;
   }
 }
 
 @media (max-width: 560px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .questionCard,
+  .related {
+    grid-column: 1;
+  }
+
   .card {
-    padding: 20px;
+    padding: 16px;
   }
 
   .title {
-    font-size: 1.375rem;
+    font-size: 1.125rem;
   }
 
   .cardFooter {

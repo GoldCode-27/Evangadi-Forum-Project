@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import QuestionCard from '../../components/QuestionCard/QuestionCard';
 import { questionService } from '../../services/question.service.js';
 import styles from './Dashboard.module.css';
 
 export function Dashboard() {
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('q')?.trim() || '';
   const [questions, setQuestions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,7 +20,9 @@ export function Dashboard() {
       setError('');
 
       try {
-        const results = await questionService.getQuestions();
+        const results = await questionService.getQuestions(
+          search ? { search } : {},
+        );
         if (isCurrent) setQuestions(results);
       } catch (requestError) {
         if (isCurrent) {
@@ -38,14 +42,20 @@ export function Dashboard() {
     return () => {
       isCurrent = false;
     };
-  }, [retryCount]);
+  }, [retryCount, search]);
 
   return (
     <section className={styles.page} aria-labelledby="dashboard-title">
       <header className={styles.header}>
         <div>
-          <h1 id="dashboard-title">Community Questions</h1>
-          <p>Recent questions from the Evangadi community.</p>
+          <h1 id="dashboard-title">
+            {search ? `Search results for “${search}”` : 'Community Questions'}
+          </h1>
+          <p>
+            {search
+              ? 'Questions matching your search.'
+              : 'Recent questions from the Evangadi community.'}
+          </p>
         </div>
         <Link className={styles.askLink} to="/questions/ask">
           Ask a question
@@ -65,8 +75,14 @@ export function Dashboard() {
         </div>
       ) : questions.length === 0 ? (
         <div className={styles.message}>
-          <h2>No questions have been posted yet</h2>
-          <p>Start the conversation by asking the first question.</p>
+          <h2>
+            {search ? 'No matching questions found' : 'No questions have been posted yet'}
+          </h2>
+          <p>
+            {search
+              ? 'Try another search phrase.'
+              : 'Start the conversation by asking the first question.'}
+          </p>
           <Link className={styles.askLink} to="/questions/ask">
             Ask a question
           </Link>

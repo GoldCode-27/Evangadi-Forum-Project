@@ -1,7 +1,16 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { questionService } from '../../services/question.service.js';
 import styles from './PostQuestion.module.css';
+
+function getErrorMessage(error, fallback) {
+  const backendMessage =
+    error?.response?.data?.msg || error?.response?.data?.message;
+  if (typeof backendMessage === 'string') return backendMessage;
+  if (Array.isArray(backendMessage)) return backendMessage.join('. ');
+  return error?.message || fallback;
+}
 
 function PostQuestion() {
   const [formData, setFormData] = useState({
@@ -15,6 +24,7 @@ function PostQuestion() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [published, setPublished] = useState(false);
+  const [createdQuestionHash, setCreatedQuestionHash] = useState('');
 
   function validateForm() {
     const newErrors = {};
@@ -82,14 +92,11 @@ function PostQuestion() {
     try {
       setIsCoaching(true);
 
-      const response =
+      const result =
         await questionService.generateQuestionDraftCoach(formData);
-
-      const tips = response.data?.tips || response.tips || [];
-
-      setCoachFeedback(tips);
+      setCoachFeedback(result.tips);
     } catch (err) {
-      setError(err.message || 'Unable to generate AI suggestions.');
+      setError(getErrorMessage(err, 'Unable to generate AI suggestions.'));
     } finally {
       setIsCoaching(false);
     }
@@ -104,11 +111,24 @@ function PostQuestion() {
     try {
       setIsSubmitting(true);
 
-      await questionService.createQuestion(formData);
+      const response = await questionService.createQuestion({
+        title: formData.title.trim(),
+        content: formData.content.trim(),
+      });
+      const questionHash = response?.data?.questionHash;
+      if (
+        typeof questionHash !== 'string' ||
+        !/^[a-f0-9]{16}$/i.test(questionHash)
+      ) {
+        throw new Error(
+          'Question was submitted, but the server did not return its link.',
+        );
+      }
 
+      setCreatedQuestionHash(questionHash);
       setPublished(true);
     } catch (err) {
-      setError(err.message || 'Failed to post question. Please try again.');
+      setError(getErrorMessage(err, 'Failed to post question. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -116,7 +136,7 @@ function PostQuestion() {
 
   if (published) {
     return (
-      <main className={styles.container}>
+      <div className={styles.container}>
         <div className={styles.successCard}>
           <div className={styles.successIcon}>✓</div>
           <h2>Thread published</h2>
@@ -125,30 +145,31 @@ function PostQuestion() {
             You can now share it with the Evangadi community.
           </p>
           <div className={styles.successActions}>
-            <button
-              type="button"
-              onClick={() => window.location.assign('/dashboard')}
-            >
+            <Link to={`/questions/${createdQuestionHash}`}>
+              View your question
+            </Link>
+            <Link to="/dashboard">
               Back to Dashboard
-            </button>
+            </Link>
             <button
               type="button"
               onClick={() => {
                 setPublished(false);
                 setFormData({ title: '', content: '' });
                 setCoachFeedback([]);
+                setCreatedQuestionHash('');
               }}
             >
               Ask Another
             </button>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className={styles.container}>
+    <div className={styles.container}>
       <header className={styles.pageHeader}>
         <span>ASK THE COHORT</span>
         <h1>Publish to the forum</h1>
@@ -183,7 +204,11 @@ function PostQuestion() {
       </section>
 
       <form className={styles.formCard} onSubmit={handleSubmit}>
-        {error && <div className={styles.error}>{error}</div>}
+        {error && (
+          <div className={styles.error} role="alert">
+            {error}
+          </div>
+        )}
 
         <div className={styles.formGroup}>
           <label htmlFor="title">Title</label>
@@ -281,7 +306,7 @@ function PostQuestion() {
           </button>
         </div>
       </form>
-    </main>
+    </div>
   );
 }
 
