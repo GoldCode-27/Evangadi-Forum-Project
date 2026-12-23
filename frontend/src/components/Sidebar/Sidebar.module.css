@@ -1,89 +1,196 @@
-
 .sidebar {
-  width: 250px;
-  min-height: calc(100vh - 70px);
-  background-color: #ffffff;
-  border-right: 1px solid #eeeeee;
+  position: sticky;
+  top: 0;
   display: flex;
+  width: clamp(132px, 17.2vw, 220px);
+  height: 100vh;
+  flex: none;
   flex-direction: column;
-  padding: 25px 15px;
-  box-sizing: border-box;
+  padding: 18px 14px 14px;
+  background: #fff;
+  border-right: 1px solid #e8edf3;
 }
 
-.sidebarHeader {
-  padding: 0 12px;
-  margin-bottom: 25px;
+.brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 0 2px 20px;
+  color: #0f172a;
 }
 
-.sidebarHeader h3 {
-  color: #0b2f36;
-  font-size: 18px;
-  margin: 0;
+.brand:hover {
+  color: #0f172a;
+}
+
+.brandMark {
+  display: inline-flex;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #f97316;
+  border-radius: 6px;
+}
+
+.brand strong,
+.brand small {
+  display: block;
+}
+
+.brand strong {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.brand small {
+  max-width: 150px;
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 0.5625rem;
+  line-height: 1.4;
+}
+
+.navLabel {
+  margin: 4px 8px 8px;
+  color: #94a3b8;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .navigation {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
 }
 
 .navLink {
   display: flex;
+  min-height: 32px;
   align-items: center;
-  gap: 13px;
-  padding: 13px 12px;
-  color: #555555;
+  gap: 9px;
+  padding: 7px 8px;
+  color: #475569;
+  border-radius: 6px;
+  font-size: 0.6875rem;
   text-decoration: none;
-  border-radius: 7px;
-  font-size: 15px;
-  transition: 0.2s ease;
+  transition: background 150ms ease, color 150ms ease;
 }
 
-.navLink:hover {
-  background-color: #f0f6f7;
-  color: #14707a;
+.navLink:hover,
+.active {
+  color: #0f172a;
+  background: #f1f5f9;
 }
 
 .active {
-  background-color: #e7f1f2;
-  color: #14707a;
   font-weight: 600;
 }
 
-.arrow {
-  margin-left: auto;
-}
-
-.sidebarFooter {
+.sidebarBottom {
   margin-top: auto;
-  padding: 20px 12px 5px;
-  border-top: 1px solid #eeeeee;
 }
 
-.sidebarFooter p {
-  color: #0b2f36;
+.newQuestion {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #fff;
+  background: #f97316;
+  border-radius: 6px;
+  font-size: 0.6875rem;
   font-weight: 600;
-  margin-bottom: 5px;
 }
 
-.sidebarFooter small {
-  color: #888888;
-  font-size: 12px;
+.newQuestion:hover {
+  color: #fff;
+  background: #ea580c;
 }
 
-@media (max-width: 768px) {
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 0 8px;
+  border-top: 1px solid #e8edf3;
+}
+
+.avatar {
+  display: inline-flex;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: #155e75;
+  background: #a5e9f0;
+  border-radius: 50%;
+  font-size: 0.5625rem;
+  font-weight: 700;
+}
+
+.profileName {
+  min-width: 0;
+}
+
+.profileName strong,
+.profileName small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profileName strong {
+  color: #334155;
+  font-size: 0.625rem;
+}
+
+.profileName small {
+  color: #94a3b8;
+  font-size: 0.5625rem;
+}
+
+.sidebarLogout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  color: #ef4444;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.625rem;
+}
+
+.sidebarLogout:hover {
+  color: #b91c1c;
+}
+
+@media (max-width: 680px) {
   .sidebar {
-    width: 200px;
-    padding: 20px 10px;
-  }
-}
-
-@media (max-width: 480px) {
-  .sidebar {
+    position: static;
     width: 100%;
-    min-height: auto;
-    border-right: none;
-    border-bottom: 1px solid #eeeeee;
+    height: auto;
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid #e8edf3;
+  }
+
+  .brand {
+    padding-bottom: 10px;
+  }
+
+  .navLabel,
+  .sidebarBottom {
+    display: none;
   }
 
   .navigation {
@@ -94,16 +201,6 @@
   .navLink {
     flex: 1;
     justify-content: center;
-    font-size: 12px;
-    gap: 6px;
-    padding: 10px 6px;
-  }
-
-  .arrow {
-    display: none;
-  }
-
-  .sidebarFooter {
-    display: none;
+    white-space: nowrap;
   }
 }

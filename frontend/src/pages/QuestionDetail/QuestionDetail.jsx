@@ -282,8 +282,8 @@ export default function QuestionDetail() {
 
       <div className={styles.layout}>
         {/* Question card */}
-        <article className={styles.card}>
-          <div className={styles.author}>
+        <article className={`${styles.card} ${styles.questionCard}`}>
+          <div className={`${styles.author} ${styles.questionAuthor}`}>
             <Avatar name={authorName} />
             <div>
               <p className={styles.authorName}>{authorName}</p>
@@ -316,9 +316,9 @@ export default function QuestionDetail() {
         </article>
 
         {/* Related questions: only shown when the backend sends them */}
-        {related.length > 0 && (
-          <aside className={styles.related} aria-label="Related questions">
-            <h2 className={styles.relatedTitle}>Related Questions</h2>
+        <aside className={styles.related} aria-label="Related questions">
+          <h2 className={styles.relatedTitle}>Related Questions</h2>
+          {related.length > 0 ? (
             <ul className={styles.relatedList}>
               {related.map((item, index) => {
                 const hash =
@@ -339,8 +339,10 @@ export default function QuestionDetail() {
                 );
               })}
             </ul>
-          </aside>
-        )}
+          ) : (
+            <p className={styles.relatedEmpty}>No related questions yet.</p>
+          )}
+        </aside>
       </div>
 
       {/* Community answers */}
@@ -369,9 +371,9 @@ export default function QuestionDetail() {
               return (
                 <li
                   key={answer.id ?? answer._id ?? index}
-                  className={styles.card}
+                  className={`${styles.card} ${styles.answerCard}`}
                 >
-                  <div className={styles.author}>
+                  <div className={`${styles.author} ${styles.answerAuthor}`}>
                     <Avatar name={name} />
                     <div>
                       <p className={styles.authorName}>{name}</p>
