@@ -21,6 +21,7 @@ const DEFAULT_THRESHOLD =
   configuredThreshold <= 1
     ? configuredThreshold
     : 0.5;
+const EXCERPT_MAX_LENGTH = 300;
 
 const gemini = GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: GEMINI_API_KEY })
@@ -74,6 +75,12 @@ export const cosineSimilarity = (vecA, vecB) => {
 
   if (normA === 0 || normB === 0) return 0;
   return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+};
+
+const createExcerpt = (content) => {
+  const text = String(content ?? '').replace(/\s+/g, ' ').trim();
+  if (text.length <= EXCERPT_MAX_LENGTH) return text;
+  return `${text.slice(0, EXCERPT_MAX_LENGTH - 1).trimEnd()}…`;
 };
 
 export const searchInDocumentService = async (
@@ -168,22 +175,30 @@ export const searchInDocumentService = async (
     [parsedDocumentId, 'ready'],
   );
 
-  return chunks
+  const results = chunks
     .map((chunk) => {
       const embedding = parseEmbedding(
         chunk.embedding,
         `document chunk ${chunk.chunkId}`,
       );
+      const similarity = cosineSimilarity(queryEmbedding, embedding);
       return {
         chunkId: chunk.chunkId,
         chunkIndex: chunk.chunkIndex,
-        content: chunk.content,
-        pageStart: chunk.pageStart,
-        pageEnd: chunk.pageEnd,
-        similarity: cosineSimilarity(queryEmbedding, embedding),
+        score: Number(similarity.toFixed(4)),
+        excerpt: createExcerpt(chunk.content),
+        similarity,
       };
     })
     .filter((chunk) => chunk.similarity >= parsedThreshold)
     .sort((left, right) => right.similarity - left.similarity)
-    .slice(0, parsedK);
+    .slice(0, parsedK)
+    .map(({ chunkId, chunkIndex, score, excerpt }) => ({
+      chunkId,
+      chunkIndex,
+      score,
+      excerpt,
+    }));
+
+  return { query: searchQuery, results };
 };

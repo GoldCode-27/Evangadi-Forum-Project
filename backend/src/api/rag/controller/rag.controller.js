@@ -12,7 +12,11 @@ export const searchInDocumentController = async (req, res, next) => {
       k,
       threshold,
     );
-    res.status(200).json({ success: true, data: results });
+    res.status(200).json({
+      success: true,
+      message: 'Ranked chunk excerpts',
+      data: results,
+    });
   } catch (error) {
     next(error);
   }
