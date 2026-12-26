@@ -1,13 +1,19 @@
-import { searchInDocumentService } from "../service/rag.service.js";
-export const searchInDocumentController = async (req, res) => {
-    const { documentId } = req.params;
-    const { query, k } = req.query;
+import { searchInDocumentService } from '../service/reg.service.js';
 
-    try {
-        // Call the searchInDocument function from the service layer
-        const results = await searchInDocumentService(documentId, query, k);
-        res.status(200).json({ results });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
+export const searchInDocumentController = async (req, res, next) => {
+  const { documentId } = req.params;
+  const { query, k, threshold } = req.query;
+
+  try {
+    const results = await searchInDocumentService(
+      documentId,
+      req.user.id,
+      query,
+      k,
+      threshold,
+    );
+    res.status(200).json({ success: true, data: results });
+  } catch (error) {
+    next(error);
+  }
 };
