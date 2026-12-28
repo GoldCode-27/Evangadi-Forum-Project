@@ -4,9 +4,9 @@ import { searchInDocumentController } from "../controller/rag.controller.js";
 import { validateSearchDocuments } from "../validation/rag.validator.js";
 const ragRouter = express.Router();
 
-ragRouter.use(authenticateUser);
+// ragRouter.use(authenticateUser);
 ragRouter.get(
-  '/documents/:documentId/search',
+  '/documents/:documentId/search', authenticateUser,
   validateSearchDocuments,
   searchInDocumentController,
 );
