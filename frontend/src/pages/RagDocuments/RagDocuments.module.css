@@ -45,3 +45,14 @@
     background: #fff;
     border-color: #f97316;
 }
+/* list row: document and  delete button */
+.row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+}
+.row .item .row .activeItem {
+    flex: 1;
+    margin-top: 0;
+}
